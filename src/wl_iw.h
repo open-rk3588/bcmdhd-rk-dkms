@@ -38,9 +38,6 @@
 #include <dngl_stats.h>
 #include <dhd.h>
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 0, 0)) && (LINUX_VERSION_CODE < KERNEL_VERSION(5, 10, 0))
-#define get_ds()    (KERNEL_DS)
-#endif
 
 #define WL_SCAN_PARAMS_SSID_MAX 	10
 #define GET_SSID			"SSID="
@@ -151,20 +148,11 @@ s32 wl_iw_autochannel(struct net_device *dev, char* command, int total_len);
 #define CSCAN_TLV_TYPE_HOME_IE         'H'
 #define CSCAN_TLV_TYPE_STYPE_IE        'T'
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 27)
 #define IWE_STREAM_ADD_EVENT(info, stream, ends, iwe, extra) \
 	iwe_stream_add_event(info, stream, ends, iwe, extra)
 #define IWE_STREAM_ADD_VALUE(info, event, value, ends, iwe, event_len) \
 	iwe_stream_add_value(info, event, value, ends, iwe, event_len)
 #define IWE_STREAM_ADD_POINT(info, stream, ends, iwe, extra) \
 	iwe_stream_add_point(info, stream, ends, iwe, extra)
-#else
-#define IWE_STREAM_ADD_EVENT(info, stream, ends, iwe, extra) \
-	iwe_stream_add_event(stream, ends, iwe, extra)
-#define IWE_STREAM_ADD_VALUE(info, event, value, ends, iwe, event_len) \
-	iwe_stream_add_value(event, value, ends, iwe, event_len)
-#define IWE_STREAM_ADD_POINT(info, stream, ends, iwe, extra) \
-	iwe_stream_add_point(stream, ends, iwe, extra)
-#endif
 
 #endif /* _wl_iw_h_ */

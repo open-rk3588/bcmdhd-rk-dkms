@@ -205,19 +205,9 @@ enum wl_cfgp2p_status {
 	} while (0)
 #define CFGP2P_DBG(x) CFGP2P_DBG_MSG x
 
-#if (LINUX_VERSION_CODE <= KERNEL_VERSION(3, 0, 8))
-#ifdef WL_SUPPORT_BACKPORTED_KPATCHES
-#undef WL_SUPPORT_BACKPORTED_KPATCHES
-#endif
-#endif
 
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(3, 0, 0))
-#ifdef WL_CFG80211_STA_EVENT
-#undef WL_CFG80211_STA_EVENT
-#endif
-#endif
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 8, 0)) && !defined(WL_CFG80211_P2P_DEV_IF)
+#if !defined(WL_CFG80211_P2P_DEV_IF)
 #define WL_CFG80211_P2P_DEV_IF
 
 #ifdef WL_ENABLE_P2P_IF
@@ -234,7 +224,7 @@ enum wl_cfgp2p_status {
 #define WL_ENABLE_P2P_IF
 #endif /* WL_ENABLE_P2P_IF */
 #endif /* WLP2P */
-#endif /* (LINUX_VERSION >= VERSION(3, 8, 0)) */
+#endif
 
 #ifndef WL_CFG80211_P2P_DEV_IF
 #ifdef WL_NEWCFG_PRIVCMD_SUPPORT
@@ -242,11 +232,10 @@ enum wl_cfgp2p_status {
 #endif
 #endif /* WL_CFG80211_P2P_DEV_IF */
 
-#if defined(WL_ENABLE_P2P_IF) && (defined(WL_CFG80211_P2P_DEV_IF) || \
-	(LINUX_VERSION_CODE >= KERNEL_VERSION(3, 8, 0)))
+#if defined(WL_ENABLE_P2P_IF)
 #error Disable 'WL_ENABLE_P2P_IF', if 'WL_CFG80211_P2P_DEV_IF' is enabled \
 	or kernel version is 3.8.0 or above
-#endif /* WL_ENABLE_P2P_IF && (WL_CFG80211_P2P_DEV_IF || (LINUX_VERSION >= VERSION(3, 8, 0))) */
+#endif
 
 #if !defined(WLP2P) && \
 	(defined(WL_ENABLE_P2P_IF) || defined(WL_CFG80211_P2P_DEV_IF))

@@ -29,9 +29,7 @@
 #define _wl_cfg80211_h_
 
 #include <linux/wireless.h>
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 3, 0)
 #include <linux/sched/clock.h>
-#endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(6, 3, 0) */
 #include <typedefs.h>
 #include <ethernet.h>
 #include <wlioctl.h>
@@ -91,20 +89,13 @@ struct wl_ibss;
 /* Enable by default */
 #define WL_WTC
 
-#if !defined(WL_CLIENT_SAE) && (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 17, 0))
+#if !defined(WL_CLIENT_SAE)
 #define WL_CLIENT_SAE
-#endif
-#if defined(WL_SAE) && (LINUX_VERSION_CODE < KERNEL_VERSION(3, 14, 0))
-#error "Can not support WL_SAE befor kernel 3.14"
-#endif
-#if defined(WL_CLIENT_SAE) && (LINUX_VERSION_CODE < KERNEL_VERSION(3, 10, 0))
-#error "Can not support WL_CLIENT_SAE before kernel 3.10"
 #endif
 #if defined(WL_CLIENT_SAE) && defined(WL_SAE)
 #error "WL_SAE is for dongle-offload and WL_CLIENT_SAE is for wpa_supplicant. Please choose one."
 #endif
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 17, 0))
 #ifndef WL_CLIENT_SAE
 #define WL_CLIENT_SAE
 #endif /* WL_CLIENT_SAE */
@@ -128,7 +119,6 @@ struct wl_ibss;
 #ifndef WL_SAE_FT
 #define WL_SAE_FT
 #endif // WL_SAE_FT
-#endif /* KERNEL >= 4.17 */
 
 #ifdef WL_CLIENT_SAE
 #ifdef WL_SAE
@@ -137,28 +127,25 @@ struct wl_ibss;
 #endif /* WL_SAE */
 #endif /* WL_CLIENT_SAE */
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 17, 0) && !defined(WL_SAE))
+#if !defined(WL_SAE)
 #define WL_SAE
-#endif /* LINUX_VERSION_CODE >= (4, 17, 0) && !(WL_SAE) */
+#endif
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 17, 0)) && !defined(WL_DISABLE_SCAN_TYPE) \
-	&& !defined(WL_SCAN_TYPE)
+#if !defined(WL_DISABLE_SCAN_TYPE) && !defined(WL_SCAN_TYPE)
 #define WL_SCAN_TYPE
-#endif /* WL_SCAN_TYPE */
+#endif
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 12, 0)) && !defined(WL_FILS)
+#if !defined(WL_FILS)
 #define WL_FILS
-#endif /* WL_FILS */
+#endif
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 18, 0)) && !defined(WL_FILS_ROAM_OFFLD)
+#if !defined(WL_FILS_ROAM_OFFLD)
 #define WL_FILS_ROAM_OFFLD
 #endif
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 0, 0))
 /* Use driver managed regd */
 //#define WL_AUTO_COUNTRY	1
 #define WL_SELF_MANAGED_REGDOM
-#endif /* KERNEL >= 4.0 */
 
 #ifdef OEM_ANDROID
 /* mandatory for Android 11 */
@@ -170,9 +157,9 @@ struct wl_ibss;
 #define WL_SOFTAP_6G
 #endif /* WL_6G_BAND && !WL_DISABLE_SOFTAP_6G */
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 4, 0) && !defined(WL_NMI_IF))
+#if !defined(WL_NMI_IF)
 #define WL_NMI_IF
-#endif /* LINUX_VERSION_CODE >= (4, 17, 0) && !(WL_NMI_IF) */
+#endif
 
 /* Define to default v6 */
 #ifdef USE_STA_INFO_V6
@@ -209,7 +196,6 @@ typedef sta_info_v4_t wlcfg_sta_info_v4_t;
 #define MSCS_CFG_DEF_TCLAS_MASK         0x5Fu   /* TCLAS mask  */
 #endif /* MSCS_CFG_DEF_TCLAS_MASK */
 
-#if defined(CONFIG_6GHZ_BKPORT) || (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 4, 0))
 /* Native 6GHz band supported available. For Backported
  * kernels, kernels/customer makefiles should explicitly
  * define CONFIG_6GHZ_BKPORT
@@ -217,7 +203,6 @@ typedef sta_info_v4_t wlcfg_sta_info_v4_t;
 #if defined(WL_6G_BAND)
 #define CFG80211_6G_SUPPORT
 #endif
-#endif /* CONFIG_6GHZ_BKPORT || LINUX_VER >= 5.4 */
 
 #define CH_TO_CHSPC(band, _channel) \
 	((_channel | band) | WL_CHANSPEC_BW_20 | WL_CHANSPEC_CTL_SB_NONE)
@@ -336,7 +321,6 @@ typedef sta_info_v4_t wlcfg_sta_info_v4_t;
 #endif /* WAIT_FOR_DISCONNECT_MAX */
 #define WAIT_FOR_DISCONNECT_STATE_SYNC 10
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 7, 0))
 /* Newer kernels use defines from nl80211.h */
 #define IEEE80211_BAND_2GHZ	NL80211_BAND_2GHZ
 #define IEEE80211_BAND_5GHZ	NL80211_BAND_5GHZ
@@ -345,7 +329,6 @@ typedef sta_info_v4_t wlcfg_sta_info_v4_t;
 #define IEEE80211_BAND_6GHZ	NL80211_BAND_6GHZ
 #endif /* CFG80211_6G_SUPPORT */
 #define IEEE80211_NUM_BANDS	NUM_NL80211_BANDS
-#endif /* LINUX_VER >= 4.7 */
 
 /* Max BAND support */
 #define WL_MAX_BAND_SUPPORT 3
@@ -470,30 +453,22 @@ extern char *dhd_log_dump_get_timestamp(void);
 #endif /* OEM_ANDROID */
 #endif /* BCMWAPI_WPI */
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 0, 0))
 #define IS_REGDOM_SELF_MANAGED(wiphy)	\
 	(wiphy->regulatory_flags & REGULATORY_WIPHY_SELF_MANAGED)
-#else
-#define IS_REGDOM_SELF_MANAGED(wiphy)	(false)
-#endif /* KERNEL >= 4.0 */
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 0, 0)) && defined(WL_SELF_MANAGED_REGDOM)
+#if defined(WL_SELF_MANAGED_REGDOM)
 #define WL_UPDATE_CUSTOM_REGULATORY(wiphy) \
 	wiphy->regulatory_flags |= REGULATORY_WIPHY_SELF_MANAGED;
-#elif (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 14, 0))
+#else
 #define WL_UPDATE_CUSTOM_REGULATORY(wiphy) \
 	wiphy->regulatory_flags |= REGULATORY_CUSTOM_REG;
-#else /* kernel > 4.0 && WL_SELF_MANAGED_REGDOM */
-/* Kernels < 3.14 */
-#define WL_UPDATE_CUSTOM_REGULATORY(wiphy) \
-	wiphy->flags |= WIPHY_FLAG_CUSTOM_REGULATORY;
-#endif /* (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 14, 0)) */
+#endif
 
 /* GCMP crypto supported above kernel v4.0 */
-#if (LINUX_VERSION_CODE > KERNEL_VERSION(4, 0, 0)) && defined(WL_GCMP_SUPPORT)
+#if defined(WL_GCMP_SUPPORT)
 /* Check for minimal kernel version before enabling WL_GCMP */
 #define WL_GCMP
-#endif /* (LINUX_VERSION > KERNEL_VERSION(4, 0, 0) && WL_GCMP_SUPPORT */
+#endif
 
 #ifndef IBSS_COALESCE_ALLOWED
 #define IBSS_COALESCE_ALLOWED IBSS_COALESCE_DEFAULT
@@ -513,15 +488,8 @@ extern char *dhd_log_dump_get_timestamp(void);
  * MSM defined CFG80211_DISCONNECTED_V2 as the flag
  * when they uses different kernel/cfg version.
  */
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 2, 0)) || (defined(CONFIG_ARCH_MSM) && \
-	defined(CFG80211_DISCONNECTED_V2))
 #define CFG80211_DISCONNECTED(dev, reason, ie, len, loc_gen, gfp) \
 	cfg80211_disconnected(dev, reason, ie, len, loc_gen, gfp);
-#elif (LINUX_VERSION_CODE < KERNEL_VERSION(4, 2, 0))
-#define CFG80211_DISCONNECTED(dev, reason, ie, len, loc_gen, gfp) \
-	BCM_REFERENCE(loc_gen); \
-	cfg80211_disconnected(dev, reason, ie, len, gfp);
-#endif /* (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 2, 0)) */
 
 /* 0 invalidates all debug messages.  default is 1 */
 #define WL_DBG_LEVEL 0xFF
@@ -757,12 +725,10 @@ do {									\
 
 #define WL_SD(x)
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 7, 0))
 #define ieee80211_band nl80211_band
 #define IEEE80211_BAND_2GHZ NL80211_BAND_2GHZ
 #define IEEE80211_BAND_5GHZ NL80211_BAND_5GHZ
 #define IEEE80211_NUM_BANDS NUM_NL80211_BANDS
-#endif
 
 #define WL_SCAN_RETRY_MAX   3
 #define WL_NUM_PMKIDS_MAX   MAXPMKID
@@ -928,11 +894,7 @@ do {									\
 #define FILS_INDICATION_IE_TAG_FIXED_LEN		2
 #endif
 
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(3, 14, 0))
-#define IS_RADAR_CHAN(flags) (flags & (IEEE80211_CHAN_RADAR | IEEE80211_CHAN_PASSIVE_SCAN))
-#else
 #define IS_RADAR_CHAN(flags) (flags & (IEEE80211_CHAN_RADAR | IEEE80211_CHAN_NO_IR))
-#endif
 
 /* Join pref defines */
 #define JOIN_PREF_RSSI_SIZE		4	/* RSSI pref header size in bytes */
@@ -3124,16 +3086,12 @@ wl_iftype_to_str(int wl_iftype)
 	((wdev->iftype == NL80211_IFTYPE_P2P_DEVICE) || \
 	(wdev->iftype == NL80211_IFTYPE_P2P_GO) || \
 	(wdev->iftype == NL80211_IFTYPE_P2P_CLIENT)))
-#elif (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 7, 0))
+#else
 #define IS_P2P_IFACE(ieee80211_ptr) (ieee80211_ptr && \
 	((ieee80211_ptr->iftype == NL80211_IFTYPE_P2P_DEVICE) || \
 	(ieee80211_ptr->iftype == NL80211_IFTYPE_P2P_GO) || \
 	(ieee80211_ptr->iftype == NL80211_IFTYPE_P2P_CLIENT)))
-#else
-#define IS_P2P_IFACE(ieee80211_ptr) (ieee80211_ptr && \
-	((ieee80211_ptr->iftype == NL80211_IFTYPE_P2P_GO) || \
-	(ieee80211_ptr->iftype == NL80211_IFTYPE_P2P_CLIENT)))
-#endif /* WL_CFG80211_P2P_DEV_IF */
+#endif
 
 /* Initial registered ndev on driver load */
 #define IS_PRIMARY_NDEV(cfg, ndev)	(ndev == bcmcfg_to_prmry_ndev(cfg))
@@ -3206,11 +3164,7 @@ wl_iftype_to_str(int wl_iftype)
 			wdev ? wdev->iftype : 0xff)); \
 	}
 
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(3, 6, 0))
-#define scan_req_iftype(req) (req->dev->ieee80211_ptr->iftype)
-#else
 #define scan_req_iftype(req) (req->wdev->iftype)
-#endif /* LINUX_VERSION_CODE < KERNEL_VERSION(3, 6, 0) */
 
 #define wl_to_sr(w) (w->scan_req_int)
 #if defined(STATIC_WL_PRIV_STRUCT)
@@ -3267,21 +3221,17 @@ wl_iftype_to_str(int wl_iftype)
 #define IS_AKM_SUITE_SAE_FT(sec) (sec->wpa_auth == WLAN_AKM_SUITE_FT_OVER_SAE)
 #define IS_AKM_SUITE_CCKM(sec) ({BCM_REFERENCE(sec); FALSE;})
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 0, 0))
 #define STA_INFO_BIT(info) (1ul << NL80211_STA_ ## info)
 #ifdef strnicmp
 #undef strnicmp
 #endif /* strnicmp */
 #define strnicmp(str1, str2, len) strncasecmp((str1), (str2), (len))
-#else
-#define STA_INFO_BIT(info) (STATION_ ## info)
-#endif /* (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 0, 0)) */
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 13, 0)) && defined(BCMSUP_4WAY_HANDSHAKE)
+#if defined(BCMSUP_4WAY_HANDSHAKE)
 /* Enable PSK key mgmt offload */
 #define WL_PSK_OFFLOAD
 #define WL_SUPP_PMK_LEN				32u
-#endif /* LINUX_VERSION_CODE >= 4, 13, 0 && BCMSUP_4WAY_HANDSHAKE */
+#endif
 
 extern s32 wl_cfg80211_attach(struct net_device *ndev, void *context);
 extern void wl_cfg80211_detach(struct bcm_cfg80211 *cfg);
@@ -3640,11 +3590,7 @@ extern int wl_cfgnan_get_stats(struct bcm_cfg80211 *cfg);
 
 extern s32 wl_cfg80211_set_wsec_info(struct net_device *dev, uint32 *data,
 	uint16 data_len, int tag);
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 16, 0))
 #define CH_DEFAULT_FLAGS    IEEE80211_CHAN_DISABLED | IEEE80211_CHAN_NO_20MHZ
-#else /* (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 16, 0)) */
-#define CH_DEFAULT_FLAGS    IEEE80211_CHAN_DISABLED
-#endif /* (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 16, 0)) */
 
 #ifdef EXT_REGD_INFO
 #define WL_CHANNEL_ARRAY_INIT(band_chan_arr) \
@@ -3679,11 +3625,7 @@ do {   \
 	}       \
 } while (0)
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 9, 0))
 #define CFG80211_PUT_BSS(wiphy, bss) cfg80211_put_bss(wiphy, bss);
-#else
-#define CFG80211_PUT_BSS(wiphy, bss) cfg80211_put_bss(bss);
-#endif /* (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 9, 0) */
 
 #ifdef RSSI_OFFSET
 static inline s32 wl_rssi_offset(s32 rssi)

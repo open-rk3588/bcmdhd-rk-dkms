@@ -31,14 +31,9 @@ void dhd_tx_start_queues(struct net_device *net);
 int BCMFASTPATH(__dhd_sendpkt)(dhd_pub_t *dhdp, int ifidx, void *pktbuf);
 int BCMFASTPATH(dhd_sendpkt)(dhd_pub_t *dhdp, int ifidx, void *pktbuf);
 #ifdef DHD_MQ
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 14, 0))
 uint16
 BCMFASTPATH(dhd_select_queue)(struct net_device *net, struct sk_buff *skb,
        void *accel_priv, select_queue_fallback_t fallback);
-#else
-uint16
-BCMFASTPATH(dhd_select_queue)(struct net_device *net, struct sk_buff *skb);
-#endif /* LINUX_VERSION_CODE */
 #endif /* DHD_MQ */
 netdev_tx_t BCMFASTPATH(dhd_start_xmit)(struct sk_buff *skb, struct net_device *net);
 void dhd_txflowcontrol(dhd_pub_t *dhdp, int ifidx, bool state);

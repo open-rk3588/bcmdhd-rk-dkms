@@ -63,15 +63,10 @@ typedef struct wl_timer_params {
 	struct list_head eq_list;
 	timer_list_compat_t timer;
 	spinlock_t eq_lock;
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 0, 0))
 	struct workqueue_struct *timer_workq;
 	struct work_struct timer_work;
 	struct workqueue_struct *func_workq;
 	struct work_struct func_work;
-#else
-	tsk_ctl_t thr_timer_ctl;
-	tsk_ctl_t thr_func_ctl;
-#endif
 } wl_timer_params_t;
 
 static unsigned long
@@ -165,13 +160,8 @@ wl_func_put(struct wl_func_q *e)
 	kfree(e);
 }
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 0, 0))
 static void wl_func_handler(struct work_struct *data);
 #define WL_FUNC_HANDLER() static void wl_func_handler(struct work_struct *data)
-#else
-static int wl_func_handler(void *data);
-#define WL_FUNC_HANDLER() static int wl_func_handler(void *data)
-#endif
 
 WL_FUNC_HANDLER()
 {
@@ -180,22 +170,9 @@ WL_FUNC_HANDLER()
 	struct net_device *net = NULL;
 	dhd_pub_t *dhd;
 	unsigned long flags = 0;
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(3, 0, 0))
-	tsk_ctl_t *tsk = (tsk_ctl_t *)data;
-	timer_params = (struct wl_timer_params *)tsk->parent;
-#else
 	BCM_SET_CONTAINER_OF(timer_params, data, struct wl_timer_params, func_work);
-#endif
 
 	dhd = timer_params->pub;
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(3, 0, 0))
-	while (1) {
-	if (down_interruptible(&tsk->sema) == 0) {
-		SMP_RD_BARRIER_DEPENDS();
-		if (tsk->terminated) {
-			break;
-		}
-#endif
 	DHD_EVENT_WAKE_LOCK(dhd);
 	while ((e = wl_func_deq(timer_params))) {
 		DHD_GENERAL_LOCK(dhd, flags);
@@ -210,13 +187,6 @@ fail:
 		wl_func_put(e);
 	}
 	DHD_EVENT_WAKE_UNLOCK(dhd);
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(3, 0, 0))
-	} else {
-		break;
-	}
-	}
-	complete_and_exit(&tsk->completed, 0);
-#endif
 }
 
 void
@@ -229,21 +199,13 @@ wl_func_send(void *params, void *cb_func, void *cb_argu)
 		return;
 	}
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 0, 0))
 	if (timer_params->func_workq == NULL) {
 		TIMER_ERROR("wlan", "Event handler is not created\n");
 		return;
 	}
-#endif
 
 	if (likely(!wl_func_enq(timer_params, cb_func, cb_argu))) {
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 0, 0))
 		queue_work(timer_params->func_workq, &timer_params->func_work);
-#else
-		if (timer_params->thr_func_ctl.thr_pid >= 0) {
-			up(&timer_params->thr_func_ctl.sema);
-		}
-#endif
 	}
 }
 
@@ -253,7 +215,6 @@ wl_func_create_handler(struct wl_timer_params *timer_params)
 	int ret = 0;
 	TIMER_TRACE("wlan", "Enter\n");
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 0, 0))
 	if (!timer_params->func_workq) {
 		timer_params->func_workq = alloc_workqueue("timer_funcd",
 			WQ_MEM_RECLAIM | WQ_HIGHPRI | WQ_UNBOUND, 0);
@@ -264,12 +225,6 @@ wl_func_create_handler(struct wl_timer_params *timer_params)
 	} else {
 		INIT_WORK(&timer_params->func_work, wl_func_handler);
 	}
-#else
-	PROC_START(wl_func_handler, timer_params, &timer_params->thr_func_ctl, 0, "timer_funcd");
-	if (timer_params->thr_func_ctl.thr_pid < 0) {
-		ret = -ENOMEM;
-	}
-#endif
 
 	return ret;
 }
@@ -277,26 +232,15 @@ wl_func_create_handler(struct wl_timer_params *timer_params)
 static void
 wl_func_destroy_handler(struct wl_timer_params *timer_params)
 {
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 0, 0))
 	if (timer_params && timer_params->func_workq) {
 		cancel_work_sync(&timer_params->func_work);
 		destroy_workqueue(timer_params->func_workq);
 		timer_params->func_workq = NULL;
 	}
-#else
-	if (timer_params->thr_func_ctl.thr_pid >= 0) {
-		PROC_STOP(&timer_params->thr_func_ctl);
-	}
-#endif
 }
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 0, 0))
 static void wl_timer_handler(struct work_struct *data);
 #define WL_TIMER_HANDLER() static void wl_timer_handler(struct work_struct *data)
-#else
-static int wl_timer_handler(void *data);
-#define WL_TIMER_HANDLER() static int wl_timer_handler(void *data)
-#endif
 
 WL_TIMER_HANDLER()
 {
@@ -305,22 +249,9 @@ WL_TIMER_HANDLER()
 	dhd_pub_t *dhd;
 	unsigned long flags = 0;
 	unsigned long cur_jiffies, diff_jiffies, min_jiffies = 0;
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(3, 0, 0))
-	tsk_ctl_t *tsk = (tsk_ctl_t *)data;
-	timer_params = (struct wl_timer_params *)tsk->parent;
-#else
 	BCM_SET_CONTAINER_OF(timer_params, data, struct wl_timer_params, timer_work);
-#endif
 
 	dhd = timer_params->pub;
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(3, 0, 0))
-	while (1) {
-	if (down_interruptible(&tsk->sema) == 0) {
-		SMP_RD_BARRIER_DEPENDS();
-		if (tsk->terminated) {
-			break;
-		}
-#endif
 	DHD_EVENT_WAKE_LOCK(dhd);
 	DHD_GENERAL_LOCK(dhd, flags);
 	if (DHD_BUS_CHECK_DOWN_OR_DOWN_IN_PROGRESS(dhd)) {
@@ -348,13 +279,6 @@ WL_TIMER_HANDLER()
 		mod_timer(&timer_params->timer, jiffies + min_jiffies);
 exit:
 	DHD_EVENT_WAKE_UNLOCK(dhd);
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(3, 0, 0))
-	} else {
-		break;
-	}
-	}
-	complete_and_exit(&tsk->completed, 0);
-#endif
 }
 
 void
@@ -365,17 +289,11 @@ wl_timer_kick_handler(wl_timer_params_t *timer_params)
 		return;
 	}
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 0, 0))
 	if (timer_params->timer_workq == NULL) {
 		TIMER_ERROR("wlan", "timer handler is not created\n");
 		return;
 	}
 	queue_work(timer_params->timer_workq, &timer_params->timer_work);
-#else
-	if (timer_params->thr_timer_ctl.thr_pid >= 0) {
-		up(&timer_params->thr_timer_ctl.sema);
-	}
-#endif
 }
 
 static void
@@ -399,7 +317,6 @@ wl_timer_create_handler(struct wl_timer_params *timer_params)
 
 	TIMER_TRACE("wlan", "Enter\n");
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 0, 0))
 	if (!timer_params->timer_workq) {
 		timer_params->timer_workq = alloc_workqueue("timerd",
 			WQ_MEM_RECLAIM | WQ_HIGHPRI | WQ_UNBOUND, 0);
@@ -410,12 +327,6 @@ wl_timer_create_handler(struct wl_timer_params *timer_params)
 	} else {
 		INIT_WORK(&timer_params->timer_work, wl_timer_handler);
 	}
-#else
-	PROC_START(wl_timer_handler, timer_params, &timer_params->thr_timer_ctl, 0, "timerd");
-	if (timer_params->thr_timer_ctl.thr_pid < 0) {
-		ret = -ENOMEM;
-	}
-#endif
 
 	return ret;
 }
@@ -423,17 +334,11 @@ wl_timer_create_handler(struct wl_timer_params *timer_params)
 static void
 wl_timer_destroy_handler(struct wl_timer_params *timer_params)
 {
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 0, 0))
 	if (timer_params && timer_params->timer_workq) {
 		cancel_work_sync(&timer_params->timer_work);
 		destroy_workqueue(timer_params->timer_workq);
 		timer_params->timer_workq = NULL;
 	}
-#else
-	if (timer_params->thr_timer_ctl.thr_pid >= 0) {
-		PROC_STOP(&timer_params->thr_timer_ctl);
-	}
-#endif
 }
 
 static void
@@ -550,11 +455,7 @@ wl_timer_dettach(dhd_pub_t *dhdp)
 
 	if (timer_params) {
 		if (timer_pending(&timer_params->timer))
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 15, 0)
 			timer_delete_sync(&timer_params->timer);
-#else
-			del_timer_sync(&timer_params->timer);
-#endif
 		wl_timer_deinit_priv(timer_params);
 		kfree(timer_params);
 		dhdp->timer_params = NULL;
@@ -595,11 +496,7 @@ void
 wl_timer_mod(dhd_pub_t *dhd, timer_list_compat_t *timer, uint32 tmo_ms)
 {
 	if (timer_pending(timer))
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 15, 0)
 		timer_delete_sync(timer);
-#else
-		del_timer_sync(timer);
-#endif
 	if (tmo_ms)
 		mod_timer(timer, jiffies + msecs_to_jiffies(tmo_ms));
 }
@@ -614,10 +511,6 @@ void
 wl_timer_deregister(struct net_device *net, timer_list_compat_t *timer)
 {
 	if (timer_pending(timer))
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 15, 0)
 		timer_delete_sync(timer);
-#else
-		del_timer_sync(timer);
-#endif
 }
 #endif

@@ -109,13 +109,8 @@
 	cfg80211_ready_on_channel(cfgdev, cookie, channel, channel_type, duration, GFP_KERNEL);
 #endif /* WL_CFG80211_P2P_DEV_IF */
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 11, 0))
 #define CFG80211_SCHED_SCAN_STOPPED(wiphy, schedscan_req) \
 	cfg80211_sched_scan_stopped(wiphy, schedscan_req->reqid);
-#else
-#define CFG80211_SCHED_SCAN_STOPPED(wiphy, schedscan_req) \
-	cfg80211_sched_scan_stopped(wiphy);
-#endif /* KERNEL > 4.11.0 */
 
 #define IS_DFS(chaninfo) ((chaninfo & WL_CHAN_RADAR) || \
 	 (chaninfo & WL_CHAN_PASSIVE))
@@ -461,17 +456,10 @@ s32 wl_inform_single_bss(struct bcm_cfg80211 *cfg, wl_bss_info_v109_t *bi, bool 
 
 	signal = notif_bss_info->rssi * 100;
 	if (!mgmt->u.probe_resp.timestamp) {
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 39))
 		struct osl_timespec ts;
 		osl_get_monotonic_boottime(&ts);
 		mgmt->u.probe_resp.timestamp = ((u64)ts.tv_sec*USEC_PER_SEC)
 				+ (ts.tv_nsec / NSEC_PER_USEC);
-#else
-		struct osl_timespec tv;
-		osl_do_gettimeofday(&tv);
-		mgmt->u.probe_resp.timestamp = ((u64)tv.tv_sec*1000000)
-				+ tv.tv_usec;
-#endif
 	}
 
 	cbss = cfg80211_inform_bss_frame(wiphy, channel, mgmt,
@@ -1350,13 +1338,11 @@ wl_escan_handler(struct bcm_cfg80211 *cfg, bcm_struct_cfgdev *cfgdev,
 				err = BCME_ERROR;
 				goto exit;
 			}
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 8, 0))
 			if (p2p_is_on(cfg) && p2p_scan(cfg) && cfg->scan_request &&
 				(cfg->scan_request->flags & NL80211_SCAN_FLAG_FLUSH)) {
 				WL_ERR(("scan list is changed"));
 				cfg->bss_list = wl_escan_get_buf(cfg, FALSE);
 			} else
-#endif
 				cfg->bss_list = wl_escan_get_buf(cfg, TRUE);
 
 			if (!scan_req_match(cfg)) {
@@ -1533,12 +1519,8 @@ wl_cfgscan_notify_pfn_complete(struct bcm_cfg80211 *cfg, bcm_struct_cfgdev *cfgd
 
 	if (status == WLC_E_STATUS_SUCCESS) {
 		WL_INFORM_MEM(("[%s] Report sched scan done.\n", dev->name));
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 11, 0))
 		cfg80211_sched_scan_results(wiphy,
 				cfg->sched_scan_req->reqid);
-#else
-		cfg80211_sched_scan_results(wiphy);
-#endif /* LINUX_VER > 4.11 */
 	} else if (status != WLC_E_STATUS_SUCCESS) {
 		WL_INFORM_MEM(("bss list empty. report sched_scan_stop\n"));
 		wl_cfg80211_stop_pno(cfg,  bcmcfg_to_prmry_ndev(cfg));
@@ -1553,8 +1535,7 @@ exit:
 }
 #endif /* GSCAN_SUPPORT || WL_SCHED_SCAN */
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 19, 0)) && \
-	defined(SUPPORT_RANDOM_MAC_SCAN)
+#if defined(SUPPORT_RANDOM_MAC_SCAN)
 static const u8 *
 wl_retrieve_wps_attribute(const u8 *buf, u16 element_id)
 {
@@ -1605,7 +1586,7 @@ wl_is_wps_enrollee_active(struct net_device *ndev, const u8 *ie_ptr, u16 len)
 
 	return false;
 }
-#endif /* LINUX_VERSION_CODE < KERNEL_VERSION(3, 19, 0) && defined(SUPPORT_RANDOM_MAC_SCAN) */
+#endif
 
 /* Find listen channel */
 static s32 wl_find_listen_channel(struct bcm_cfg80211 *cfg,
@@ -1823,12 +1804,10 @@ wl_cfgscan_populate_scan_channels(struct bcm_cfg80211 *cfg,
 		if (!support_chanspec)
 			continue;
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 6, 0))
 		if (channels[i]->band == IEEE80211_BAND_60GHZ) {
 			/* Not supported */
 			continue;
 		}
-#endif /* LINUX_VER >= 3.6 */
 #ifdef WL_HOST_BAND_MGMT
 		if (channels[i]->band == IEEE80211_BAND_2GHZ) {
 			if ((cfg->curr_band == WLC_BAND_5G) ||
@@ -1999,7 +1978,7 @@ wl_scan_prep(struct bcm_cfg80211 *cfg, struct net_device *ndev, void *scan_param
 		bzero(&params_v3->ssid, sizeof(wlc_ssid_t));
 		chan_list = params_v3->channel_list;
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0)) && defined(DHD_SCAN_INC_RNR)
+#if defined(DHD_SCAN_INC_RNR)
 		/* scan for colocated APs reported by 2.4/5 GHz APs */
 		if (request->flags & NL80211_SCAN_FLAG_COLOCATED_6GHZ)
 #endif
@@ -2093,8 +2072,7 @@ wl_scan_prep(struct bcm_cfg80211 *cfg, struct net_device *ndev, void *scan_param
 	return BCME_OK;
 }
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 19, 0)) && \
-	defined(SUPPORT_RANDOM_MAC_SCAN)
+#if defined(SUPPORT_RANDOM_MAC_SCAN)
 static s32
 wl_config_scan_macaddr(struct bcm_cfg80211 *cfg,
 		struct net_device *ndev, bool randmac_enable, u8 *mac_addr, u8 *mac_addr_mask)
@@ -2148,7 +2126,7 @@ exit:
 
 	return err;
 }
-#endif /* LINUX VER > 3.19 && SUPPORT_RANDOM_MAC_SCAN */
+#endif
 
 static s32
 wl_run_escan(struct bcm_cfg80211 *cfg, struct net_device *ndev,
@@ -2194,8 +2172,7 @@ wl_run_escan(struct bcm_cfg80211 *cfg, struct net_device *ndev,
 		/* LEGACY SCAN TRIGGER */
 		WL_SCAN((" LEGACY E-SCAN START\n"));
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 19, 0)) && \
-	defined(SUPPORT_RANDOM_MAC_SCAN)
+#if defined(SUPPORT_RANDOM_MAC_SCAN)
 	if (request) {
 		bool randmac_enable = (request->flags & NL80211_SCAN_FLAG_RANDOM_ADDR);
 		if (wl_is_wps_enrollee_active(ndev, request->ie, request->ie_len)) {
@@ -2207,7 +2184,7 @@ wl_run_escan(struct bcm_cfg80211 *cfg, struct net_device *ndev,
 			goto exit;
 		}
 	}
-#endif /* KERNEL_VER >= 3.19 && SUPPORT_RANDOM_MAC_SCAN */
+#endif
 
 #if defined(USE_INITIAL_2G_SCAN) || defined(USE_INITIAL_SHORT_DWELL_TIME)
 		if (ndev == bcmcfg_to_prmry_ndev(cfg) && g_first_broadcast_scan == true) {
@@ -2580,13 +2557,13 @@ wl_cfgscan_handle_scanbusy(struct bcm_cfg80211 *cfg, struct net_device *ndev, s3
 #endif /* DHD_DEBUG && DHD_FW_COREDUMP */
 			dhdp->hang_reason = HANG_REASON_SCAN_BUSY;
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 27)) && defined(OEM_ANDROID)
+#if defined(OEM_ANDROID)
 			dhd_os_send_hang_message(dhdp);
-#endif /* (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 27)) && defined(OEM_ANDROID) */
+#endif
 
-#if !((LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 27)) && defined(OEM_ANDROID))
+#if !defined(OEM_ANDROID)
 			WL_ERR(("HANG event is unsupported\n"));
-#endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 27) && OEM_ANDROID */
+#endif
 #endif /* BCMDONGLEHOST */
 
 			bzero(&bssid, sizeof(bssid));
@@ -3192,13 +3169,12 @@ wl_notify_escan_complete(struct bcm_cfg80211 *cfg,
 		goto out;
 	}
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 19, 0)) && \
-	defined(SUPPORT_RANDOM_MAC_SCAN) && !defined(WL_USE_RANDOMIZED_SCAN)
+#if defined(SUPPORT_RANDOM_MAC_SCAN) && !defined(WL_USE_RANDOMIZED_SCAN)
 	/* Disable scanmac if enabled */
 	if (cfg->scanmac_enabled) {
 		wl_cfg80211_scan_mac_disable(ndev);
 	}
-#endif /* LINUX_VERSION_CODE < KERNEL_VERSION(3, 19, 0) && defined(SUPPORT_RANDOM_MAC_SCAN) */
+#endif
 	if (cfg->scan_request) {
 		dev = bcmcfg_to_prmry_ndev(cfg);
 #if defined(WL_ENABLE_P2P_IF)
@@ -3216,23 +3192,17 @@ wl_notify_escan_complete(struct bcm_cfg80211 *cfg,
 		dev = ndev;
 	}
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 15, 0)
 	timer_delete_sync(&cfg->scan_timeout);
-#else
-	del_timer_sync(&cfg->scan_timeout);
-#endif
 	/* clear scan enq time on complete */
 	CLR_TS(cfg, scan_enq);
 	CLR_TS(cfg, scan_start);
 #if defined(ESCAN_RESULT_PATCH)
 	if (likely(cfg->scan_request)) {
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 8, 0))
 		if (aborted && cfg->p2p && p2p_scan(cfg) &&
 			(cfg->scan_request->flags & NL80211_SCAN_FLAG_FLUSH)) {
 			WL_ERR(("scan list is changed"));
 			cfg->bss_list = wl_escan_get_buf(cfg, !aborted);
 		} else
-#endif
 			cfg->bss_list = wl_escan_get_buf(cfg, aborted);
 
 		wl_inform_bss(cfg);
@@ -3257,12 +3227,8 @@ wl_notify_escan_complete(struct bcm_cfg80211 *cfg,
 		struct wiphy *wiphy = cfg->sched_scan_req->wiphy;
 		if (!aborted) {
 			WL_INFORM_MEM(("[%s] Report sched scan done.\n", dev->name));
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 12, 0))
 			cfg80211_sched_scan_results(wiphy,
 					cfg->sched_scan_req->reqid);
-#else
-			cfg80211_sched_scan_results(wiphy);
-#endif /* LINUX_VER > 4.11 */
 		}
 
 		DBG_EVENT_LOG(dhdp, WIFI_EVENT_DRIVER_PNO_SCAN_COMPLETE);
@@ -3297,7 +3263,6 @@ out:
 	return err;
 }
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 5, 0))
 void
 wl_cfg80211_abort_scan(struct wiphy *wiphy, struct wireless_dev *wdev)
 {
@@ -3317,7 +3282,6 @@ wl_cfg80211_abort_scan(struct wiphy *wiphy, struct wireless_dev *wdev)
 		WL_DBG(("wl_cfg80211_abort_scan: Scan abort issued to FW\n"));
 	}
 }
-#endif /* (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 5, 0)) */
 
 #if defined(OEM_ANDROID) && defined(DHCP_SCAN_SUPPRESS)
 static void wl_cfg80211_scan_supp_timerfunc(ulong data)
@@ -3353,11 +3317,7 @@ int wl_cfg80211_scan_suppress(struct net_device *dev, int suppress)
 		return 0;
 	}
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 15, 0)
 	timer_delete_sync(&cfg->scan_supp_timer);
-#else
-	del_timer_sync(&cfg->scan_supp_timer);
-#endif
 
 	if ((ret = wldev_ioctl_set(dev, WLC_SET_SCANSUPPRESS,
 		&suppress, sizeof(int))) < 0) {
@@ -3407,21 +3367,15 @@ int wl_cfg80211_scan_stop(struct bcm_cfg80211 *cfg, bcm_struct_cfgdev *cfgdev)
 static void
 _wl_notify_scan_done(struct bcm_cfg80211 *cfg, bool aborted)
 {
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 8, 0))
 	struct cfg80211_scan_info info;
-#endif
 
 	if (!cfg->scan_request) {
 		return;
 	}
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 8, 0))
 	memset_s(&info, sizeof(struct cfg80211_scan_info), 0, sizeof(struct cfg80211_scan_info));
 	info.aborted = aborted;
 	cfg80211_scan_done(cfg->scan_request, &info);
-#else
-	cfg80211_scan_done(cfg->scan_request, aborted);
-#endif
 	cfg->scan_request = NULL;
 }
 
@@ -3656,11 +3610,7 @@ wl_notify_scan_status(struct bcm_cfg80211 *cfg, bcm_struct_cfgdev *cfgdev,
 	err = wl_inform_bss(cfg);
 
 scan_done_out:
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 15, 0)
 	timer_delete_sync(&cfg->scan_timeout);
-#else
-	del_timer_sync(&cfg->scan_timeout);
-#endif
 	WL_CFG_DRV_LOCK(&cfg->cfgdrv_lock, flags);
 	if (cfg->scan_request) {
 		_wl_notify_scan_done(cfg, false);
@@ -3678,15 +3628,11 @@ void wl_notify_scan_done(struct bcm_cfg80211 *cfg, bool aborted)
 	struct net_device *ndev = NULL;
 #endif /* CONFIG_TIZEN */
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 8, 0))
 	struct cfg80211_scan_info info;
 
 	bzero(&info, sizeof(struct cfg80211_scan_info));
 	info.aborted = aborted;
 	cfg80211_scan_done(cfg->scan_request, &info);
-#else
-	cfg80211_scan_done(cfg->scan_request, aborted);
-#endif
 
 #if defined(CONFIG_TIZEN)
 	ndev = bcmcfg_to_prmry_ndev(cfg);
@@ -4182,12 +4128,10 @@ wl_cfg80211_sched_scan_start(struct wiphy *wiphy,
 				ssids_local[ssid_cnt].hidden = FALSE;
 				WL_PNO((">>> PNO non-hidden SSID (%s) \n", ssid->ssid));
 			}
-#if (LINUX_VERSION_CODE > KERNEL_VERSION(3, 15, 0))
 			if (request->match_sets[i].rssi_thold != NL80211_SCAN_RSSI_THOLD_OFF) {
 				ssids_local[ssid_cnt].rssi_thresh =
 				      (int8)request->match_sets[i].rssi_thold;
 			}
-#endif /* (LINUX_VERSION_CODE > KERNEL_VERSION(3, 15, 0)) */
 			ssid_cnt++;
 		}
 	}
@@ -4231,8 +4175,7 @@ wl_cfg80211_sched_scan_start(struct wiphy *wiphy,
 		ret = -EINVAL;
 	}
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 19, 0)) && \
-	defined(SUPPORT_RANDOM_MAC_SCAN)
+#if defined(SUPPORT_RANDOM_MAC_SCAN)
 	if ((ret = wl_config_scan_macaddr(cfg, dev,
 		(request->flags & NL80211_SCAN_FLAG_RANDOM_ADDR),
 		request->mac_addr, request->mac_addr_mask)) != BCME_OK) {
@@ -4247,7 +4190,7 @@ wl_cfg80211_sched_scan_start(struct wiphy *wiphy,
 		WL_CFG_DRV_UNLOCK(&cfg->cfgdrv_lock, flags);
 		goto exit;
 	}
-#endif /* (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 19, 0)) && (defined(SUPPORT_RANDOM_MAC_SCAN)) */
+#endif
 
 exit:
 	if (ssids_local) {
@@ -4281,11 +4224,7 @@ wl_cfg80211_stop_pno(struct bcm_cfg80211 *cfg, struct net_device *dev)
 }
 
 int
-#if (LINUX_VERSION_CODE > KERNEL_VERSION(4, 11, 0))
 wl_cfg80211_sched_scan_stop(struct wiphy *wiphy, struct net_device *dev, u64 reqid)
-#else
-wl_cfg80211_sched_scan_stop(struct wiphy *wiphy, struct net_device *dev)
-#endif /* LINUX_VER > 4.11 */
 {
 	struct bcm_cfg80211 *cfg = wiphy_priv(wiphy);
 	struct net_device *pri_ndev;
@@ -4329,30 +4268,16 @@ wl_cfgscan_sched_scan_stop_work(struct work_struct *work)
 	if (cfg->sched_scan_req) {
 	/* Hold rtnl_lock -> scan_sync lock to be in sync with cfg80211_ops path */
 		wiphy = cfg->sched_scan_req->wiphy;
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 12, 0))
 		wiphy_lock(wiphy);
-#else
-		rtnl_lock();
-#endif /* KERNEL > 5.12.0 */
 		mutex_lock(&cfg->scan_sync);
 
 		/* Indicate sched scan stopped so that user space
 		 * can do a full scan incase found match is empty.
 		 */
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 12, 0))
 		cfg80211_sched_scan_stopped_locked(wiphy, cfg->sched_scan_req->reqid);
-#elif (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 12, 0))
-		cfg80211_sched_scan_stopped_rtnl(wiphy, cfg->sched_scan_req->reqid);
-#else
-		cfg80211_sched_scan_stopped_rtnl(wiphy);
-#endif /* KERNEL > 5.12.0 */
 		cfg->sched_scan_req = NULL;
 		mutex_unlock(&cfg->scan_sync);
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 12, 0))
 		wiphy_unlock(wiphy);
-#else
-		rtnl_unlock();
-#endif /* KERNEL > 5.12.0 */
 	}
 }
 #endif /* WL_SCHED_SCAN */
@@ -4520,10 +4445,10 @@ static void wl_scan_timeout(unsigned long data)
 	dhd_bus_intr_count_dump(dhdp);
 #endif /* BCMDONGLEHOST */
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 1, 0)) && !defined(CONFIG_MODULES)
+#if !defined(CONFIG_MODULES)
 	/* Print WQ states. Enable only for in-built drivers as the symbol is not exported  */
 	show_workqueue_state();
-#endif /* LINUX_VER >= 4.1 && !CONFIG_MODULES */
+#endif
 
 #if 0
 	bss_list = wl_escan_get_buf(cfg, FALSE);
@@ -4556,11 +4481,11 @@ static void wl_scan_timeout(unsigned long data)
 		WL_ERR(("PCIe link might be down\n"));
 		dhd_bus_set_linkdown(dhdp, TRUE);
 		dhdp->hang_reason = HANG_REASON_PCIE_LINK_DOWN_EP_DETECT;
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 27)) && defined(OEM_ANDROID)
+#if defined(OEM_ANDROID)
 		dhd_os_send_hang_message(dhdp);
 #else
 		WL_ERR(("HANG event is unsupported\n"));
-#endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 27) && OEM_ANDROID */
+#endif
 	}
 
 	dhd_pcie_dump_rc_conf_space_cap(dhdp);
@@ -4606,11 +4531,11 @@ static void wl_scan_timeout(unsigned long data)
 
 #if defined(BCMDONGLEHOST) && defined(DHD_FW_COREDUMP)
 	if (dhdp->memdump_enabled) {
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 27)) && defined(OEM_ANDROID)
+#if defined(OEM_ANDROID)
 		dhd_os_send_hang_message(dhdp);
 #else
 		WL_ERR(("HANG event is unsupported\n"));
-#endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 27) && OEM_ANDROID */
+#endif
 	}
 #endif /* BCMDONGLEHOST && DHD_FW_COREDUMP */
 
@@ -4640,11 +4565,10 @@ wl_cfgscan_init_pno_escan(struct bcm_cfg80211 *cfg, struct net_device *ndev,
 	struct wiphy *wiphy = bcmcfg_to_wiphy(cfg);
 	dhd_pub_t *dhdp = (dhd_pub_t *)(cfg->pub);
 	int err = 0;
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 19, 0)) && \
-	defined(SUPPORT_RANDOM_MAC_SCAN)
+#if defined(SUPPORT_RANDOM_MAC_SCAN)
 	uint8 random_addr[ETHER_ADDR_LEN] = {0x02, 0x00, 0x00, 0x00, 0x00, 0x00};
 	uint8 random_mask_46_bits[ETHER_ADDR_LEN] = {0xFC, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
-#endif /* KERNEL_VER >= 3.19 && SUPPORT_RANDOM_MAC_SCAN */
+#endif
 	mutex_lock(&cfg->scan_sync);
 
 	/* No scans in progress */
@@ -4662,12 +4586,11 @@ wl_cfgscan_init_pno_escan(struct bcm_cfg80211 *cfg, struct net_device *ndev,
 	wl_set_drv_status(cfg, SCANNING, ndev);
 	WL_PNO((">>> Doing targeted ESCAN on PNO event\n"));
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 19, 0)) && \
-	defined(SUPPORT_RANDOM_MAC_SCAN)
+#if defined(SUPPORT_RANDOM_MAC_SCAN)
 	request->flags |= NL80211_SCAN_FLAG_RANDOM_ADDR;
 	memcpy_s(&request->mac_addr, ETH_ALEN, random_addr, ETH_ALEN);
 	memcpy_s(&request->mac_addr_mask, ETH_ALEN, random_mask_46_bits, ETH_ALEN);
-#endif /*  KERNEL_VER >= 3.19 && SUPPORT_RANDOM_MAC_SCAN */
+#endif
 	LOG_TS(cfg, scan_start);
 	err = wl_do_escan(cfg, wiphy, ndev, request);
 	if (err) {
@@ -5635,11 +5558,7 @@ wl_priortize_scan_over_listen(struct bcm_cfg80211 *cfg,
 	wl_set_drv_status(cfg, FAKE_REMAINING_ON_CHANNEL, ndev);
 
 	WL_DBG(("cancel current listen timer \n"));
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 15, 0)
 	timer_delete_sync(&cfg->p2p->listen_timer);
-#else
-	del_timer_sync(&cfg->p2p->listen_timer);
-#endif
 
 	wl_clr_p2p_status(cfg, LISTEN_EXPIRED);
 
@@ -5652,7 +5571,7 @@ wl_priortize_scan_over_listen(struct bcm_cfg80211 *cfg,
 	(wdev->netdev ? (strncmp(wdev->netdev->name, "p2p0", strlen("p2p0")) == 0) : false)
 
 s32
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(7, 2, 0))
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 2, 0)
 wl_cfgscan_remain_on_channel(struct wiphy *wiphy, bcm_struct_cfgdev *cfgdev,
 	struct ieee80211_channel *channel, unsigned int duration, u64 cookie, const u8 *rx_addr)
 {
@@ -5955,7 +5874,7 @@ exit:
 	}
 	return err;
 }
-#endif /* (LINUX_VERSION_CODE >= KERNEL_VERSION(7, 2, 0)) */
+#endif
 
 s32
 wl_cfgscan_cancel_remain_on_channel(struct wiphy *wiphy,
@@ -6017,7 +5936,6 @@ int
 wl_android_get_roam_scan_chanlist(struct bcm_cfg80211 *cfg)
 {
 	s32 err = BCME_OK;
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 14, 0))
 	struct sk_buff *skb;
 	gfp_t kflags;
 	struct net_device *ndev;
@@ -6106,7 +6024,6 @@ fail:
 	if (skb) {
 		nlmsg_free(skb);
 	}
-#endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(3, 14, 0) */
 	return err;
 }
 
@@ -6114,7 +6031,6 @@ int
 wl_android_get_roam_scan_freqlist(struct bcm_cfg80211 *cfg)
 {
 	s32 err = BCME_OK;
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 14, 0))
 	struct sk_buff *skb;
 	gfp_t kflags;
 	struct net_device *ndev;
@@ -6197,7 +6113,6 @@ fail:
 	if (skb) {
 		nlmsg_free(skb);
 	}
-#endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(3, 14, 0) */
 	return err;
 }
 
@@ -6744,13 +6659,8 @@ static void wl_cfgscan_acs_result_event(struct work_struct *work)
 		WL_TRACE(("idx=%d, wiphy->n_vendor_events=%d\n",
 		          BRCM_VENDOR_EVENT_ACS, wiphy->n_vendor_events));
 		/* Alloc the SKB for vendor_event */
-#if (defined(CONFIG_ARCH_MSM) && defined(SUPPORT_WDEV_CFG80211_VENDOR_EVENT_ALLOC)) || \
-	LINUX_VERSION_CODE >= KERNEL_VERSION(4, 1, 0) || defined(USE_BACKPORT_4)
 		skb = cfg80211_vendor_event_alloc(wiphy, ndev_to_wdev(ndev), len,
 				BRCM_VENDOR_EVENT_ACS, kflags);
-#else
-		skb = cfg80211_vendor_event_alloc(wiphy, len, BRCM_VENDOR_EVENT_ACS, kflags);
-#endif /* CONFIG_ARCH_MSM SUPPORT_WDEV_CFG80211_VENDOR_EVENT_ALLOC */
 		if (!skb) {
 			WL_ERR(("Error, no memory for event\n"));
 			ret = BCME_NOMEM;
@@ -7212,13 +7122,8 @@ wl_cfgscan_acs(struct wiphy *wiphy,
 	do {
 		/* get orignal HOSTAPD paramters */
 		if (
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 12, 0))
 			nla_parse(tb, BRCM_VENDOR_ATTR_ACS_LAST, (struct nlattr *)data,
 				len, NULL, NULL) ||
-#else
-			nla_parse(tb, BRCM_VENDOR_ATTR_ACS_LAST, (struct nlattr *)data,
-				len, NULL) ||
-#endif
 				(!tb[BRCM_VENDOR_ATTR_ACS_HW_MODE])) {
 			WL_ERR(("***Error, parse fail\n"));
 			ret = BCME_BADARG;

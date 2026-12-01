@@ -149,16 +149,12 @@ static struct sk_buff *
 BCMFASTPATH(osl_alloc_skb)(osl_t *osh, unsigned int len)
 {
 	struct sk_buff *skb;
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 25)
 	gfp_t flags = CAN_SLEEP() ? GFP_KERNEL : GFP_ATOMIC;
 
 #ifdef DHD_USE_ATOMIC_PKTGET
 	flags = GFP_ATOMIC;
 #endif /* DHD_USE_ATOMIC_PKTGET */
 	skb = __dev_alloc_skb(len, flags);
-#else
-	skb = dev_alloc_skb(len);
-#endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 25) */
 
 	return skb;
 }
@@ -248,9 +244,7 @@ BCMFASTPATH(osl_pkt_frmnative)(osl_t *osh, void *pkt)
 			 * Kernel 3.18 is leaving skb->prev pointer set to skb
 			 * to indicate a non-fragmented skb
 			 */
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 18, 0))
 			nskb->prev = NULL;
-#endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(3, 18, 0) */
 
 #ifdef BCMDBG_PKT
 			OSL_PKTLIST_LOCK(&osh->cmn->pktlist_lock, flags);
@@ -863,7 +857,7 @@ osl_pktalloced(osl_t *osh)
 		return 0;
 }
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(3, 6, 0) && defined(TSQ_MULTIPLIER)
+#if defined(TSQ_MULTIPLIER)
 #include <linux/kallsyms.h>
 #include <net/sock.h>
 void
@@ -906,4 +900,4 @@ osl_pkt_orphan_partial(struct sk_buff *skb, int tsq)
 	atomic_sub(fraction, (atomic_t *)&skb->sk->sk_wmem_alloc);
 	skb_orphan(skb);
 }
-#endif /* LINUX_VERSION >= 3.6.0 && TSQ_MULTIPLIER */
+#endif

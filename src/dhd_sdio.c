@@ -1252,27 +1252,20 @@ dhdsdio_clk_kso_enab(dhd_bus_t *bus, bool on)
 	int err = 0;
 	int try_cnt = 0, try_max = CUSTOM_MAX_KSO_ATTEMPTS;
 	struct dhd_conf *conf = bus->dhd->conf;
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 1, 0)) && !defined(ANDROID13_KERNEL515_BKPORT)
+#if !defined(ANDROID13_KERNEL515_BKPORT)
 	wifi_adapter_info_t *adapter = NULL;
 	uint32 bus_type = -1, bus_num = -1, slot_num = -1;
-#elif (LINUX_VERSION_CODE <= KERNEL_VERSION(4, 2, 0))
-	struct mmc_host *host;
-	struct sdioh_info *sd = (struct sdioh_info *)(bus->sdh->sdioh);
-	struct sdio_func *func = sd->func[SDIO_FUNC_0];
-#endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(5, 1, 0) */
+#endif
 
 	KSO_DBG(("%s> op:%s\n", __FUNCTION__, (on ? "KSO_SET" : "KSO_CLR")));
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 1, 0)) && !defined(ANDROID13_KERNEL515_BKPORT)
+#if !defined(ANDROID13_KERNEL515_BKPORT)
 	dhd_bus_get_ids(bus, &bus_type, &bus_num, &slot_num);
 	adapter = dhd_wifi_platform_get_adapter(bus_type, bus_num, slot_num);
 	sdio_retune_crc_disable(adapter->sdio_func);
 	if (on)
 		sdio_retune_hold_now(adapter->sdio_func);
-#elif (LINUX_VERSION_CODE <= KERNEL_VERSION(4, 2, 0))
-	host = func->card->host;
-	mmc_retune_disable(host);
-#endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(5, 1, 0) */
+#endif
 
 	wr_val |= (on << SBSDIO_FUNC1_SLEEPCSR_KSO_SHIFT);
 
@@ -1397,13 +1390,11 @@ dhdsdio_clk_kso_enab(dhd_bus_t *bus, bool on)
 #endif /* !defined(NDIS) */
 
 exit:
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 1, 0)) && !defined(ANDROID13_KERNEL515_BKPORT)
+#if !defined(ANDROID13_KERNEL515_BKPORT)
 	if (on)
 		sdio_retune_release(adapter->sdio_func);
 	sdio_retune_crc_enable(adapter->sdio_func);
-#elif (LINUX_VERSION_CODE <= KERNEL_VERSION(4, 2, 0))
-	mmc_retune_enable(host);
-#endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(5, 1, 0) */
+#endif
 
 	return err;
 }
@@ -2160,7 +2151,7 @@ dhdsdio_bussleep(dhd_bus_t *bus, bool sleep)
 			if (retries <= retry_limit)
 				W_SDREG(SMB_DEV_INT, &regs->tosbmailbox, retries);
 #endif
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 27)) && defined(OEM_ANDROID)
+#if defined(OEM_ANDROID)
 			if (err < 0) {
 				struct net_device *net = NULL;
 				dhd_pub_t *dhd = bus->dhd;
@@ -2174,7 +2165,7 @@ dhdsdio_bussleep(dhd_bus_t *bus, bool sleep)
 					DHD_ERROR(("<< WIFI HANG Fail because net is NULL\n"));
 				}
 			}
-#endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 27) && OEM_ANDROID */
+#endif
 		}
 
 		if (err == 0) {

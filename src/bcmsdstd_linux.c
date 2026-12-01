@@ -56,11 +56,7 @@ struct sdos_info {
 
 #define SDSTD_WAITBITS_TIMEOUT		(5 * HZ)	/* seconds * HZ */
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 0))
 #define BLOCKABLE()	(!in_atomic())
-#else
-#define BLOCKABLE()	(!in_interrupt()) /* XXX Doesn't handle CONFIG_PREEMPT? */
-#endif
 
 static void
 sdstd_3_ostasklet(ulong data);
@@ -70,9 +66,6 @@ sdstd_3_tuning_timer(ulong data);
 /* Interrupt handler */
 static irqreturn_t
 sdstd_isr(int irq, void *dev_id
-#if LINUX_VERSION_CODE < KERNEL_VERSION(2, 6, 20)
-, struct pt_regs *ptregs
-#endif
 )
 {
 	sdioh_info_t *sd;
@@ -197,11 +190,7 @@ sdstd_3_osclean_tuning(sdioh_info_t *sd)
 	struct sdos_info *sdos = (struct sdos_info *)sd->sdos_info;
 	if (atomic_read(&sdos->timer_enab) == TRUE) {
 		/* disable timer if it was running */
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 15, 0)
 		timer_delete_sync(&sdos->tuning_timer);
-#else
-		del_timer_sync(&sdos->tuning_timer);
-#endif
 		atomic_set(&sdos->timer_enab, FALSE);
 	}
 	tasklet_kill(&sdos->tuning_tasklet);
@@ -428,16 +417,6 @@ sdstd_waitlockfree(sdioh_info_t *sd)
 void
 sdstd_os_yield(sdioh_info_t *sd)
 {
-#if (LINUX_VERSION_CODE <= KERNEL_VERSION(2, 6, 29))
-/*
- * FC4/11 issue on QT if driver hogs > 10s of CPU causing:
- *    BUG: soft lockup detected on CPU#0!
- *
- * XXX Hack: For now, interleave yielding of CPU when we're spinning waiting for
- * XXX register status
- */
-	yield();
-#endif
 }
 #endif /* BCMQT */
 
@@ -499,11 +478,7 @@ void sdstd_enable_disable_periodic_timer(sdioh_info_t *sd, uint val)
 		}
 	    if (val == SD_DHD_DISABLE_PERIODIC_TUNING) {
 			/* stop periodic timer */
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 15, 0)
 		   timer_delete_sync(&sdos->tuning_timer);
-#else
-		   del_timer_sync(&sdos->tuning_timer);
-#endif
 		}
 }
 #endif /* debugging purpose */
@@ -523,15 +498,9 @@ static struct pci_device_id bcmsdh_pci_devid[] __devinitdata = {
 	class: 0,
 	class_mask: 0,
 	driver_data: 0,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 3, 0))
 	override_only: 0,
-#endif /* (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 3, 0)) */
 	},
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 3, 0))
 	{ 0, 0, 0, 0, 0, 0, 0, 0}
-#else
-	{ 0, 0, 0, 0, 0, 0, 0}
-#endif /* (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 3, 0)) */
 };
 MODULE_DEVICE_TABLE(pci, bcmsdh_pci_devid);
 
@@ -544,9 +513,6 @@ static struct pci_driver bcmsdh_pci_driver = {
 	id_table:	bcmsdh_pci_devid,
 	probe:		bcmsdh_pci_probe,
 	remove:		bcmsdh_pci_remove,
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(2, 6, 0))
-	save_state:	NULL,
-#endif
 	suspend:	NULL,
 	resume:		NULL,
 	};

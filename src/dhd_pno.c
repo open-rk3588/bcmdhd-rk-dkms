@@ -72,11 +72,7 @@
 #define dtohchanspec(i) (i)
 #endif /* IL_BIGENDINA */
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 7, 0))
 #define COMPLETION_WAIT_QUEUE_ACTIVE(wait_queue) swait_active(wait_queue)
-#else
-#define COMPLETION_WAIT_QUEUE_ACTIVE(wait_queue) waitqueue_active(wait_queue)
-#endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(5, 7, 0) */
 
 #ifdef CUSTOM_PREFIX
 #define PNO_PRINT_PREFIX "[%s]"CUSTOM_PREFIX, OSL_GET_RTCTIME()

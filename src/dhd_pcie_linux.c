@@ -231,9 +231,7 @@ static struct pci_device_id dhdpcie_pci_devid[] __devinitdata = {
 	class: PCI_CLASS_NETWORK_OTHER << 8,
 	class_mask: 0xffff00,
 	driver_data: 0,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 3, 0))
 	override_only: 0,
-#endif /* (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 3, 0)) */
 	},
 	{ vendor: VENDOR_SYNAPTICS,
 	device: BCMPCI_DEV_ID,
@@ -242,9 +240,7 @@ static struct pci_device_id dhdpcie_pci_devid[] __devinitdata = {
 	class: PCI_CLASS_NETWORK_OTHER << 8,
 	class_mask: 0xffff00,
 	driver_data: 0,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 3, 0))
 	override_only: 0,
-#endif /* (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 3, 0)) */
 	},
 #if (BCMPCI_DEV_ID != PCI_ANY_ID) && defined(BCMPCI_NOOTP_DEV_ID)
 	{ vendor: VENDOR_BROADCOM,
@@ -254,16 +250,10 @@ static struct pci_device_id dhdpcie_pci_devid[] __devinitdata = {
 	class: PCI_CLASS_NETWORK_OTHER << 8,
 	class_mask: 0xffff00,
 	driver_data: 0,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 3, 0))
 	override_only: 0,
-#endif /* (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 3, 0)) */
 	},
 #endif /* BCMPCI_DEV_ID != PCI_ANY_ID && BCMPCI_NOOTP_DEV_ID */
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 3, 0))
 	{ 0, 0, 0, 0, 0, 0, 0, 0}
-#else
-	{ 0, 0, 0, 0, 0, 0, 0}
-#endif /* (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 3, 0)) */
 };
 MODULE_DEVICE_TABLE(pci, dhdpcie_pci_devid);
 
@@ -284,18 +274,11 @@ static const struct dev_pm_ops dhd_pcie_pm_ops = {
 #endif
 
 static struct pci_driver dhdpcie_driver = {
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(6, 8, 0))
-	node:		{&dhdpcie_driver.node, &dhdpcie_driver.node},
-#endif /* LINUX_VERSION_CODE < 6.8.0 */
 	name:		"pcieh"BUS_TYPE,
 	id_table:	dhdpcie_pci_devid,
 	probe:		dhdpcie_pci_probe,
 	remove:		dhdpcie_pci_remove,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 16, 0))
 	.driver = {.pm = &dhd_pcie_pm_ops, .coredump = NULL},
-#else
-	.driver = {.pm = &dhd_pcie_pm_ops, },
-#endif /* LINUX_VERSION_CODE >= 4.16.0 */
 	shutdown:	dhdpcie_pci_shutdown,
 };
 
@@ -812,7 +795,6 @@ static int dhdpcie_pci_resume_early(struct device *dev)
 		return ret;
 	}
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 0, 9))
 	/* On fc30 (linux ver 5.0.9),
 	 *  PMEStat of PMCSR(cfg reg) is cleared before this callback by kernel.
 	 *  So, we use SwPme of FunctionControl(enum reg) instead of PMEStat without kernel change.
@@ -831,7 +813,6 @@ static int dhdpcie_pci_resume_early(struct device *dev)
 			DHD_ERROR(("%s(): Wakeup due to WLAN \r\n", __FUNCTION__));
 		}
 	} else
-#endif /* (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 0, 9)) */
 	{
 		pmcsr = OSL_PCI_READ_CONFIG(bus->osh, PCIE_CFG_PMCSR, sizeof(pmcsr));
 
@@ -914,7 +895,7 @@ dhdpcie_set_suspend_resume(dhd_bus_t *bus, bool state)
 	ret = dhdpcie_bus_suspend(bus, state);
 #endif /* DHD_PCIE_NATIVE_RUNTIMEPM */
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 19, 0) && defined(DHD_TCP_LIMIT_OUTPUT)
+#if defined(DHD_TCP_LIMIT_OUTPUT)
 	if (ret == BCME_OK) {
 		/*
 		 * net.ipv4.tcp_limit_output_bytes is used for all ipv4 sockets
@@ -926,7 +907,7 @@ dhdpcie_set_suspend_resume(dhd_bus_t *bus, bool state)
 			dhd_ctrl_tcp_limit_output_bytes(1);
 		}
 	}
-#endif /* LINUX_VERSION_CODE > 4.19.0 && DHD_TCP_LIMIT_OUTPUT */
+#endif
 
 	return ret;
 }
@@ -1034,9 +1015,9 @@ static int dhdpcie_pm_system_resume_noirq(struct device * dev)
 }
 #endif /* DHD_PCIE_NATIVE_RUNTIMEPM */
 
-#if defined(OEM_ANDROID) && (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 0, 0))
+#if defined(OEM_ANDROID)
 extern void dhd_dpc_tasklet_kill(dhd_pub_t *dhdp);
-#endif /* OEM_ANDROID && LINUX_VERSION_CODE >= KERNEL_VERSION(3, 0, 0) */
+#endif
 
 static void
 dhdpcie_suspend_dump_cfgregs(struct dhd_bus *bus, char *suspend_state)
@@ -1065,12 +1046,12 @@ static int dhdpcie_suspend_dev(struct pci_dev *dev)
 	dhdpcie_info_t *pch = pci_get_drvdata(dev);
 	dhd_bus_t *bus = pch->bus;
 
-#if defined(OEM_ANDROID) && (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 0, 0))
+#if defined(OEM_ANDROID)
 	if (bus->is_linkdown) {
 		DHD_ERROR(("%s: PCIe link is down\n", __FUNCTION__));
 		return BCME_ERROR;
 	}
-#endif /* OEM_ANDROID && LINUX_VERSION_CODE >= KERNEL_VERSION(3, 0, 0) */
+#endif
 
 	DHD_RPM(("%s: Enter\n", __FUNCTION__));
 
@@ -1082,13 +1063,13 @@ static int dhdpcie_suspend_dev(struct pci_dev *dev)
 	dhd_plat_l1ss_ctrl(0);
 
 	dhdpcie_suspend_dump_cfgregs(bus, "BEFORE_EP_SUSPEND");
-#if defined(OEM_ANDROID) && (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 0, 0))
+#if defined(OEM_ANDROID)
 	dhd_dpc_tasklet_kill(bus->dhd);
-#endif /* OEM_ANDROID && LINUX_VERSION_CODE >= KERNEL_VERSION(3, 0, 0) */
+#endif
 	pci_save_state(dev);
-#if defined(OEM_ANDROID) && (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 0, 0))
+#if defined(OEM_ANDROID)
 	pch->state = pci_store_saved_state(dev);
-#endif /* OEM_ANDROID && LINUX_VERSION_CODE >= KERNEL_VERSION(3, 0, 0) */
+#endif
 	pci_enable_wake(dev, PCI_D0, TRUE);
 	if (pci_is_enabled(dev))
 		pci_disable_device(dev);
@@ -1158,9 +1139,9 @@ static int dhdpcie_resume_dev(struct pci_dev *dev)
 {
 	int err = 0;
 	dhdpcie_info_t *pch = pci_get_drvdata(dev);
-#if defined(OEM_ANDROID) && (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 0, 0))
+#if defined(OEM_ANDROID)
 	pci_load_and_free_saved_state(dev, &pch->state);
-#endif /* OEM_ANDROID && LINUX_VERSION_CODE >= KERNEL_VERSION(3, 0, 0) */
+#endif
 	DHD_RPM(("%s: Enter\n", __FUNCTION__));
 
 	/* Resture back current bar1 window */
@@ -1603,11 +1584,11 @@ int
 dhdpcie_detach(dhdpcie_info_t *pch)
 {
 	if (pch) {
-#if defined(OEM_ANDROID) && (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 0, 0))
+#if defined(OEM_ANDROID)
 		if (!dhd_download_fw_on_driverload) {
 			pci_load_and_free_saved_state(pch->dev, &pch->default_state);
 		}
-#endif /* OEM_ANDROID && LINUX_VERSION_CODE >= KERNEL_VERSION(3, 0, 0) */
+#endif
 		MFREE(pch->osh, pch, sizeof(dhdpcie_info_t));
 	}
 	return 0;
@@ -1704,26 +1685,14 @@ dhdpcie_pci_shutdown(struct pci_dev *pdev)
 int
 dhdpcie_enable_msi(struct pci_dev *pdev, unsigned int min_vecs, unsigned int max_vecs)
 {
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 8, 0))
 	return pci_alloc_irq_vectors(pdev, min_vecs, max_vecs, PCI_IRQ_MSI);
-#elif (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 16, 0))
-	return pci_enable_msi_range(pdev, min_vecs, max_vecs);
-#else
-	return pci_enable_msi_block(pdev, max_vecs);
-#endif
 }
 
 /* Disable Linux Msi */
 void
 dhdpcie_disable_msi(struct pci_dev *pdev)
 {
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 8, 0))
 	pci_free_irq_vectors(pdev);
-#elif (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 0, 0))
-	pci_disable_msi(pdev);
-#else
-	pci_disable_msi(pdev);
-#endif
 	return;
 }
 
@@ -1800,9 +1769,7 @@ dhdpcie_get_pcieirq(struct dhd_bus *bus, unsigned int *irq)
 #endif
 
 #ifdef EXYNOS_PCIE_MODULE_PATCH
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 0, 0))
 extern struct pci_saved_state *bcm_pcie_default_state;
-#endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(3, 0, 0) */
 #endif /* EXYNOS_MODULE_PATCH */
 
 /*
@@ -1832,12 +1799,10 @@ int dhdpcie_get_resource(dhdpcie_info_t *dhdpcie_info)
 	struct pci_dev *pdev = NULL;
 	pdev = dhdpcie_info->dev;
 #ifdef EXYNOS_PCIE_MODULE_PATCH
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 0, 0))
 	if (bcm_pcie_default_state) {
 		pci_load_saved_state(pdev, bcm_pcie_default_state);
 		pci_restore_state(pdev);
 	}
-#endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(3, 0, 0) */
 #endif /* EXYNOS_MODULE_PATCH */
 
 	/*
@@ -1880,15 +1845,12 @@ int dhdpcie_get_resource(dhdpcie_info_t *dhdpcie_info)
 			break;
 		}
 #ifdef EXYNOS_PCIE_MODULE_PATCH
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 0, 0))
 		if (bcm_pcie_default_state == NULL) {
 			pci_save_state(pdev);
 			bcm_pcie_default_state = pci_store_saved_state(pdev);
 		}
-#endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(3, 0, 0) */
 #endif /* EXYNOS_MODULE_PATCH */
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 0, 0))
 	/* Backup PCIe configuration so as to use Wi-Fi on/off process
 	 * in case of built in driver
 	 */
@@ -1903,7 +1865,6 @@ int dhdpcie_get_resource(dhdpcie_info_t *dhdpcie_info)
 		pci_disable_device(pdev);
 		break;
 	}
-#endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(3, 0, 0) */
 
 		DHD_TRACE(("%s:Phys addr : reg space = %p base addr 0x"PRINTF_RESOURCE" \n",
 			__FUNCTION__, dhdpcie_info->regs, bar0_addr));
@@ -2371,11 +2332,7 @@ dhdpcie_irq_disabled(dhd_bus_t *bus)
 {
 	struct irq_desc *desc = NULL;
 
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(5, 11, 0))
-	desc = irq_to_desc(bus->dev->irq);
-#else // (LINUX_VERSION_CODE < KERNEL_VERSION(5, 11, 0))
 	desc = irq_data_to_desc(irq_get_irq_data(bus->dev->irq));
-#endif // (LINUX_VERSION_CODE < KERNEL_VERSION(5, 11, 0))
 
 	/* depth will be zero, if enabled */
 	return desc->depth;
@@ -2483,9 +2440,7 @@ int
 dhdpcie_enable_device(dhd_bus_t *bus)
 {
 	int ret = BCME_ERROR;
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 0, 0))
 	dhdpcie_info_t *pch;
-#endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(3, 0, 0) */
 
 	DHD_TRACE(("%s Enter:\n", __FUNCTION__));
 
@@ -2497,22 +2452,12 @@ dhdpcie_enable_device(dhd_bus_t *bus)
 		return BCME_ERROR;
 	}
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 0, 0))
 	pch = pci_get_drvdata(bus->dev);
 	if (pch == NULL) {
 		return BCME_ERROR;
 	}
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 14, 0)) && (LINUX_VERSION_CODE < \
-	KERNEL_VERSION(3, 19, 0)) && !defined(CONFIG_SOC_EXYNOS8890)
-	/* Updated with pci_load_and_free_saved_state to compatible
-	 * with Kernel version 3.14.0 to 3.18.41.
-	 */
-	pci_load_and_free_saved_state(bus->dev, &pch->default_state);
-	pch->default_state = pci_store_saved_state(bus->dev);
-#else
 	pci_load_saved_state(bus->dev, pch->default_state);
-#endif /* LINUX_VERSION >= 3.14.0 && LINUX_VERSION < 3.19.0 && !CONFIG_SOC_EXYNOS8890 */
 
 	/* Check if Device ID is valid */
 	if (bus->dev->state_saved) {
@@ -2532,7 +2477,6 @@ dhdpcie_enable_device(dhd_bus_t *bus)
 	}
 
 	pci_restore_state(bus->dev);
-#endif /* (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 0, 0)) */
 
 	ret = pci_enable_device(bus->dev);
 	if (ret) {

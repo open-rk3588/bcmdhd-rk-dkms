@@ -1504,11 +1504,7 @@ wl_cfgp2p_listen_complete(struct bcm_cfg80211 *cfg, bcm_struct_cfgdev *cfgdev,
 	if (wl_get_p2p_status(cfg, LISTEN_EXPIRED) == 0) {
 		wl_set_p2p_status(cfg, LISTEN_EXPIRED);
 		if (timer_pending(&cfg->p2p->listen_timer)) {
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 15, 0)
 			timer_delete_sync(&cfg->p2p->listen_timer);
-#else
-			del_timer_sync(&cfg->p2p->listen_timer);
-#endif
 		}
 
 		if (cfg->afx_hdl->is_listen == TRUE &&
@@ -1619,11 +1615,7 @@ wl_cfgp2p_cancel_listen(struct bcm_cfg80211 *cfg, struct net_device *ndev,
 	 * the LISTEN state.
 	 */
 	if (timer_pending(&cfg->p2p->listen_timer)) {
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 15, 0)
 		timer_delete_sync(&cfg->p2p->listen_timer);
-#else
-		del_timer_sync(&cfg->p2p->listen_timer);
-#endif
 		if (notify) {
 #if defined(WL_CFG80211_P2P_DEV_IF)
 			if (bcmcfg_to_p2p_wdev(cfg))
@@ -2531,7 +2523,6 @@ wl_cfgp2p_retreive_p2p_dev_addr(wl_bss_info_v109_t *bi, u32 bi_length)
 	return ptr;
 }
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 24)
 static void
 wl_cfgp2p_ethtool_get_drvinfo(struct net_device *net, struct ethtool_drvinfo *info)
 {
@@ -2545,7 +2536,6 @@ wl_cfgp2p_ethtool_get_drvinfo(struct net_device *net, struct ethtool_drvinfo *in
 struct ethtool_ops cfgp2p_ethtool_ops = {
 	.get_drvinfo = wl_cfgp2p_ethtool_get_drvinfo
 };
-#endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 24) */
 
 #if defined(WL_ENABLE_P2P_IF) || defined (WL_NEWCFG_PRIVCMD_SUPPORT)
 s32
@@ -2583,16 +2573,8 @@ wl_cfgp2p_register_ndev(struct bcm_cfg80211 *cfg)
 	/* Copy the reference to bcm_cfg80211 */
 	memcpy((void *)netdev_priv(net), &cfg, sizeof(struct bcm_cfg80211 *));
 
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(2, 6, 31))
-	ASSERT(!net->open);
-	net->do_ioctl = wl_cfgp2p_do_ioctl;
-	net->hard_start_xmit = wl_cfgp2p_start_xmit;
-	net->open = wl_cfgp2p_if_open;
-	net->stop = wl_cfgp2p_if_stop;
-#else
 	ASSERT(!net->netdev_ops);
 	net->netdev_ops = &wl_cfgp2p_if_ops;
-#endif
 
 	/* Register with a dummy MAC addr */
 	DEV_ADDR_SET(net, temp_addr);
@@ -2607,9 +2589,7 @@ wl_cfgp2p_register_ndev(struct bcm_cfg80211 *cfg)
 	net->ieee80211_ptr = NULL;
 #endif /* WL_NEWCFG_PRIVCMD_SUPPORT */
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 24)
 	net->ethtool_ops = &cfgp2p_ethtool_ops;
-#endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 24) */
 
 #ifndef	WL_NEWCFG_PRIVCMD_SUPPORT
 	SET_NETDEV_DEV(net, wiphy_dev(wdev->wiphy));

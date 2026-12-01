@@ -32,9 +32,6 @@ int setScheduler(struct task_struct *p, int policy, struct sched_param *param)
 {
 	int rc = 0;
 
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(5, 9, 0))
-	rc = sched_setscheduler(p, policy, param);
-#else
 	switch (policy) {
 		case SCHED_FIFO:
 			sched_set_fifo(p);
@@ -47,7 +44,6 @@ int setScheduler(struct task_struct *p, int policy, struct sched_param *param)
 			sched_set_normal(p, PRIO_TO_NICE(param->sched_priority));
 			break;
 	}
-#endif /* (LINUX_VERSION_CODE < KERNEL_VERSION(5, 9, 0)) */
 
 	return rc;
 }

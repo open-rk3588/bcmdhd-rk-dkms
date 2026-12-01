@@ -3602,14 +3602,12 @@ wl_cfgnan_send_stop_event(struct bcm_cfg80211 *cfg)
 		WL_ERR(("Failed to copy nan reason string, ret = %d\n", ret));
 		goto exit;
 	}
-#if (LINUX_VERSION_CODE > KERNEL_VERSION(3, 13, 0)) || defined(WL_VENDOR_EXT_SUPPORT)
 	ret = wl_cfgvendor_send_nan_event(cfg->wdev->wiphy, bcmcfg_to_prmry_ndev(cfg),
 			GOOGLE_NAN_EVENT_DISABLED, nan_event_data);
 	if (ret != BCME_OK) {
 		WL_ERR(("Failed to send event to nan hal, (%d)\n",
 				GOOGLE_NAN_EVENT_DISABLED));
 	}
-#endif /* (LINUX_VERSION_CODE > KERNEL_VERSION(3, 13, 0)) || defined(WL_VENDOR_EXT_SUPPORT) */
 exit:
 	if (nan_event_data) {
 		MFREE(cfg->osh, nan_event_data, sizeof(nan_event_data_t));
@@ -8247,13 +8245,11 @@ wl_cfgnan_event_disc_cache_timeout(struct bcm_cfg80211 *cfg,
 	nan_event_data_t *nan_event_data)
 {
 	int ret = BCME_OK;
-#if (LINUX_VERSION_CODE > KERNEL_VERSION(3, 13, 0)) || defined(WL_VENDOR_EXT_SUPPORT)
 	ret = wl_cfgvendor_send_nan_event(cfg->wdev->wiphy, bcmcfg_to_prmry_ndev(cfg),
 		GOOGLE_NAN_EVENT_MATCH_EXPIRY, nan_event_data);
 	if (ret != BCME_OK) {
 		WL_ERR(("Failed to send event to nan hal\n"));
 	}
-#endif /* (LINUX_VERSION_CODE > KERNEL_VERSION(3, 13, 0)) || defined(WL_VENDOR_EXT_SUPPORT) */
 	return;
 }
 
@@ -8263,13 +8259,11 @@ wl_cfgnan_event_disc_result(struct bcm_cfg80211 *cfg,
 		nan_event_data_t *nan_event_data)
 {
 	int ret = BCME_OK;
-#if (LINUX_VERSION_CODE > KERNEL_VERSION(3, 13, 0)) || defined(WL_VENDOR_EXT_SUPPORT)
 	ret = wl_cfgvendor_send_nan_event(cfg->wdev->wiphy, bcmcfg_to_prmry_ndev(cfg),
 		GOOGLE_NAN_EVENT_SUBSCRIBE_MATCH, nan_event_data);
 	if (ret != BCME_OK) {
 		WL_ERR(("Failed to send event to nan hal\n"));
 	}
-#endif /* (LINUX_VERSION_CODE > KERNEL_VERSION(3, 13, 0)) || defined(WL_VENDOR_EXT_SUPPORT) */
 	return ret;
 }
 
@@ -9430,14 +9424,12 @@ wl_cfgnan_notify_nan_status(struct bcm_cfg80211 *cfg,
 
 	WL_TRACE(("Send up %s (%d) data to HAL, hal_event_id=%d\n",
 		nan_event_to_str(event_num), event_num, hal_event_id));
-#if (LINUX_VERSION_CODE > KERNEL_VERSION(3, 13, 0)) || defined(WL_VENDOR_EXT_SUPPORT)
 	ret = wl_cfgvendor_send_nan_event(cfg->wdev->wiphy, bcmcfg_to_prmry_ndev(cfg),
 			hal_event_id, nan_event_data);
 	if (ret != BCME_OK) {
 		WL_ERR(("Failed to send event to nan hal, %s (%d)\n",
 			nan_event_to_str(event_num), event_num));
 	}
-#endif /* (LINUX_VERSION_CODE > KERNEL_VERSION(3, 13, 0)) || defined(WL_VENDOR_EXT_SUPPORT) */
 exit:
 	wl_cfgnan_clear_nan_event_data(cfg, nan_event_data);
 
@@ -10355,14 +10347,12 @@ wl_cfgnan_send_nmi_change_event(struct bcm_cfg80211 *cfg)
 		WL_ERR(("Failed to copy nmi\n"));
 		goto exit;
 	}
-#if (LINUX_VERSION_CODE > KERNEL_VERSION(3, 13, 0)) || defined(WL_VENDOR_EXT_SUPPORT)
 	ret = wl_cfgvendor_send_nan_event(cfg->wdev->wiphy, bcmcfg_to_prmry_ndev(cfg),
 			GOOGLE_NAN_EVENT_DE_EVENT, nan_event_data);
 	if (ret != BCME_OK) {
 		WL_ERR(("Failed to send event to nan hal, %s (%d)\n",
 				nan_event_to_str(WL_NAN_EVENT_NMI_ADDR), WL_NAN_EVENT_NMI_ADDR));
 	}
-#endif /* (LINUX_VERSION_CODE > KERNEL_VERSION(3, 13, 0)) || defined(WL_VENDOR_EXT_SUPPORT) */
 
 exit:
 	wl_cfgnan_clear_nan_event_data(cfg, nan_event_data);

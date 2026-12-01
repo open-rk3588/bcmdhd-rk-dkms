@@ -50,33 +50,18 @@ extern dhd_pub_t* g_dhd_pub;
 static int dhd_ring_proc_open(struct inode *inode, struct file *file);
 ssize_t dhd_ring_proc_read(struct file *file, char *buffer, size_t tt, loff_t *loff);
 
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(5, 6, 0))
-static const struct file_operations dhd_ring_proc_ops = {
-	.open = dhd_ring_proc_open,
-	.read = dhd_ring_proc_read,
-	.release = single_release,
-};
-#else
 static const struct proc_ops dhd_ring_proc_ops = {
 	.proc_open = dhd_ring_proc_open,
 	.proc_read = dhd_ring_proc_read,
 	.proc_release = single_release,
 };
-#endif /* LINUX_VERSION_CODE < KERNEL_VERSION(5, 6, 0) */
 
 static int
 dhd_ring_proc_open(struct inode *inode, struct file *file)
 {
 	int ret = BCME_ERROR;
 	if (inode) {
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 17, 0))
 		ret = single_open(file, 0, pde_data(inode));
-#elif (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 10, 0))
-		ret = single_open(file, 0, PDE_DATA(inode));
-#else
-		/* This feature is not supported for lower kernel versions */
-		ret = single_open(file, 0, NULL);
-#endif
 	} else {
 		DHD_ERROR(("%s: inode is NULL\n", __FUNCTION__));
 	}
@@ -2376,7 +2361,6 @@ static struct attribute *default_file_attrs[] = {
 	NULL
 };
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 18, 0)
 static const struct attribute_group default_group = {
 	.attrs = default_file_attrs
 };
@@ -2384,7 +2368,6 @@ static const struct attribute_group *default_groups[] = {
 	&default_group,
 	NULL
 };
-#endif /* LINUX_VER >= 5.18 */
 /*
  * wifi kobject show function, the "attr" attribute specifices to which
  * node under "sys/wifi" the show function is called.
@@ -2440,11 +2423,7 @@ static const struct sysfs_ops dhd_sysfs_ops = {
 
 static struct kobj_type dhd_ktype = {
 	.sysfs_ops = &dhd_sysfs_ops,
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 18, 0)
 	.default_groups = default_groups,
-#else
-	.default_attrs = default_file_attrs,
-#endif /* LINUX_VER >= 5.18 */
 };
 
 /*
@@ -2846,7 +2825,6 @@ static struct attribute *debug_lb_attrs[] = {
 	NULL
 };
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 18, 0)
 static const struct attribute_group debug_lb_group = {
 	.attrs = debug_lb_attrs
 };
@@ -2854,7 +2832,6 @@ static const struct attribute_group *debug_lb_groups[] = {
 	&debug_lb_group,
 	NULL
 };
-#endif /* LINUX_VER >= 5.18 */
 #define to_dhd_lb(k) container_of(k, struct dhd_info, dhd_lb_kobj)
 
 /*
@@ -2912,11 +2889,7 @@ static const struct sysfs_ops dhd_sysfs_lb_ops = {
 
 static struct kobj_type dhd_lb_ktype = {
 	.sysfs_ops = &dhd_sysfs_lb_ops,
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 18, 0)
 	.default_groups = debug_lb_groups,
-#else
-	.default_attrs = debug_lb_attrs,
-#endif /* LINUX_VER >= 5.18 */
 };
 #endif /* DHD_LB */
 
@@ -3112,7 +3085,6 @@ static struct sysfs_ops dhd_sysfs_dpc_bounds_ops = {
 	.store = dhd_dpc_bounds_store,
 };
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 18, 0)
 static const struct attribute_group debug_dpc_bounds_group = {
 	.attrs = debug_dpc_bounds_attrs
 };
@@ -3120,15 +3092,10 @@ static const struct attribute_group *debug_dpc_bounds_groups[] = {
 	&debug_dpc_bounds_group,
 	NULL
 };
-#endif /* LINUX_VER >= 5.18 */
 
 static struct kobj_type dhd_dpc_bounds_ktype = {
 	.sysfs_ops = &dhd_sysfs_dpc_bounds_ops,
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 18, 0)
 	.default_groups = debug_dpc_bounds_groups,
-#else
-	.default_attrs = debug_dpc_bounds_attrs,
-#endif /* LINUX_VER >= 5.18 */
 };
 
 /*

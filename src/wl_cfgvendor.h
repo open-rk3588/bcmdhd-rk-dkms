@@ -1145,27 +1145,14 @@ typedef struct {
 #define BRCM_VENDOR_SCMD_CAPA	"cap"
 #define MEMDUMP_PATH_LEN	128
 
-#if (LINUX_VERSION_CODE > KERNEL_VERSION(3, 13, 0)) || defined(WL_VENDOR_EXT_SUPPORT)
 extern int wl_cfgvendor_attach(struct wiphy *wiphy, dhd_pub_t *dhd);
 extern int wl_cfgvendor_detach(struct wiphy *wiphy);
 extern int wl_cfgvendor_send_async_event(struct wiphy *wiphy,
                   struct net_device *dev, int event_id, const void  *data, int len);
 extern int wl_cfgvendor_send_hotlist_event(struct wiphy *wiphy,
                 struct net_device *dev, void  *data, int len, wl_vendor_event_t event);
-#else
-static INLINE int wl_cfgvendor_attach(struct wiphy *wiphy,
-		dhd_pub_t *dhd) { UNUSED_PARAMETER(wiphy); UNUSED_PARAMETER(dhd); return 0; }
-static INLINE int wl_cfgvendor_detach(struct wiphy *wiphy) { UNUSED_PARAMETER(wiphy); return 0; }
-static INLINE int wl_cfgvendor_send_async_event(struct wiphy *wiphy,
-                  struct net_device *dev, int event_id, const void  *data, int len)
-{ return 0; }
-static INLINE int wl_cfgvendor_send_hotlist_event(struct wiphy *wiphy,
-	struct net_device *dev, void  *data, int len, wl_vendor_event_t event)
-{ return 0; }
-#endif /*  (LINUX_VERSION_CODE > KERNEL_VERSION(3, 13, 0)) || defined(WL_VENDOR_EXT_SUPPORT) */
 
-#if defined(WL_SUPP_EVENT) && ((LINUX_VERSION_CODE > KERNEL_VERSION(3, 13, 0)) || \
-	defined(WL_VENDOR_EXT_SUPPORT))
+#if defined(WL_SUPP_EVENT)
 extern int wl_cfgvendor_send_supp_eventstring(const char *func, const char *fmt, ...);
 int wl_cfgvendor_notify_supp_event_str(const char *evt_name, const char *fmt, ...);
 #define SUPP_LOG_LEN 256
@@ -1187,20 +1174,13 @@ extern int wl_cfgvendor_send_supp_advlog(const char *fmt, ...);
 #else
 #define SUPP_LOG(x)
 #define SUPP_EVENT(x)
-#endif /* WL_SUPP_EVENT && (kernel > (3, 13, 0)) || WL_VENDOR_EXT_SUPPORT */
+#endif
 
 #ifdef CONFIG_COMPAT
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 6, 0))
 #define COMPAT_STRUCT_IFACE(normal_structure, value)	\
 	compat_ ## normal_structure compat_ ## iface;	\
 	int compat_task_state = in_compat_syscall();			\
 	normal_structure value;
-#else
-#define COMPAT_STRUCT_IFACE(normal_structure, value)	\
-	compat_ ## normal_structure compat_ ## iface;	\
-	int compat_task_state = is_compat_task();			\
-	normal_structure value;
-#endif /* LINUX_VER >= 4.6 */
 
 #define COMPAT_BZERO_IFACE(normal_structure, value)	\
 	do { \
@@ -1244,34 +1224,9 @@ extern int wl_cfgvendor_send_supp_advlog(const char *fmt, ...);
 	} while (0)
 #endif /* CONFIG_COMPAT */
 
-#if (defined(CONFIG_ARCH_MSM) && defined(SUPPORT_WDEV_CFG80211_VENDOR_EVENT_ALLOC)) || \
-	LINUX_VERSION_CODE >= KERNEL_VERSION(4, 1, 0)
 #define CFG80211_VENDOR_EVENT_ALLOC(wiphy, wdev, len, type, kflags) \
 	cfg80211_vendor_event_alloc(wiphy, wdev, len, type, kflags)
 #define CFG80211_VENDOR_EVENT(msg, kflags)  cfg80211_vendor_event(msg, kflags)
-#elif LINUX_VERSION_CODE >= KERNEL_VERSION(3, 14, 0)
-#define CFG80211_VENDOR_EVENT_ALLOC(wiphy, wdev, len, type, kflags)  \
-({                                                                   \
-    UNUSED_PARAMETER(wdev);                                          \
-    cfg80211_vendor_event_alloc(wiphy, len, type, kflags);           \
-})
-#else
-/* kernel < 3.14 doesn't provide vendor event alloc */
-#define CFG80211_VENDOR_EVENT_ALLOC(wiphy, wdev, len, type, kflags)  \
-({                                                                   \
-    UNUSED_PARAMETER(wiphy);                                         \
-    UNUSED_PARAMETER(wdev);                                          \
-    UNUSED_PARAMETER(len);                                           \
-    UNUSED_PARAMETER(type);                                          \
-    UNUSED_PARAMETER(kflags);                                        \
-    NULL;                                                            \
-})
-#define CFG80211_VENDOR_EVENT(msg, kflags)                           \
-({                                                                   \
-    UNUSED_PARAMETER(msg);                                           \
-    UNUSED_PARAMETER(kflags);                                        \
-})
-#endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(3, 14, 0) */
 
 int wl_cfgvendor_nan_send_async_disable_resp(struct wireless_dev *wdev);
 

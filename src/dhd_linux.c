@@ -62,20 +62,14 @@
 #endif /* ENABLE_ADAPTIVE_SCHED */
 #include <linux/rtc.h>
 #include <asm/uaccess.h>
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 12, 0)
 #include <linux/unaligned.h>
-#else
-#include <asm/unaligned.h>
-#endif
 #include <dhd_linux_priv.h>
 #ifdef BCMPCIE
 #ifdef CONFIG_PCIEASPM_ROCKCHIP_WIFI_EXTENSION
 #include <rk_dhd_pcie_linux.h>
 #endif /* CONFIG_PCIEASPM_ROCKCHIP_WIFI_EXTENSION */
 #endif /* BCMPCIE */
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 9, 0)
 #include <net/rps.h>
-#endif
 
 #include <epivers.h>
 #include <bcmutils.h>
@@ -358,9 +352,7 @@ static void dhd_hang_process(struct work_struct *work_data);
 MODULE_LICENSE("GPL and additional rights");
 
 #if defined(MULTIPLE_SUPPLICANT)
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 25))
 DEFINE_MUTEX(_dhd_mutex_lock_);
-#endif /* (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 25)) */
 #endif
 static int dhd_suspend_resume_helper(struct dhd_info *dhd, int val, int force);
 
@@ -461,12 +453,10 @@ static int dhd_create_to_notifier_skt(void);
 static struct sock *nl_to_event_sk = NULL;
 int sender_pid = 0;
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 6, 0))
 struct netlink_kernel_cfg dhd_netlink_cfg = {
 	.groups = 1,
 	.input = dhd_process_daemon_msg,
 };
-#endif /* (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 6, 0)) */
 
 #if defined(BT_OVER_SDIO)
 /* Flag to indicate if driver is initialized */
@@ -1356,11 +1346,6 @@ static int dhd_pm_callback(struct notifier_block *nfb, unsigned long action, voi
 #endif
 	}
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 27)) && (LINUX_VERSION_CODE <= \
-	KERNEL_VERSION(2, 6, 39))
-	dhd_mmc_suspend = suspend;
-	smp_mb();
-#endif
 
 	DHD_GENERAL_LOCK(&dhdinfo->pub, flags);
 	DHD_BUS_BUSY_CLEAR_IN_PM_CALLBACK(&dhdinfo->pub);
@@ -2830,11 +2815,7 @@ static void
 _dhd_set_multicast_list(dhd_info_t *dhd, int ifidx)
 {
 	struct net_device *dev;
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 35)
 	struct netdev_hw_addr *ha;
-#else
-	struct dev_mc_list *mclist;
-#endif
 	uint32 allmulti, cnt;
 
 	wl_ioctl_t ioc;
@@ -2871,11 +2852,7 @@ _dhd_set_multicast_list(dhd_info_t *dhd, int ifidx)
 	if (!dev)
 		return;
 	netif_addr_lock_bh(dev);
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 35)
 	cnt = netdev_mc_count(dev);
-#else
-	cnt = dev->mc_count;
-#endif /* LINUX_VERSION_CODE */
 
 	netif_addr_unlock_bh(dev);
 
@@ -2933,7 +2910,6 @@ _dhd_set_multicast_list(dhd_info_t *dhd, int ifidx)
 	}
 #else /* !MCAST_LIST_ACCUMULATION */
 	netif_addr_lock_bh(dev);
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 35)
 	GCC_DIAGNOSTIC_PUSH_SUPPRESS_CAST();
 	netdev_for_each_mc_addr(ha, dev) {
 		GCC_DIAGNOSTIC_POP();
@@ -2943,13 +2919,6 @@ _dhd_set_multicast_list(dhd_info_t *dhd, int ifidx)
 		bufp += ETHER_ADDR_LEN;
 		cnt--;
 	}
-#else
-	for (mclist = dev->mc_list; (mclist && (cnt > 0));
-			cnt--, mclist = mclist->next) {
-		memcpy(bufp, (void *)mclist->dmi_addr, ETHER_ADDR_LEN);
-		bufp += ETHER_ADDR_LEN;
-	}
-#endif /* LINUX_VERSION_CODE */
 	netif_addr_unlock_bh(dev);
 #endif /* MCAST_LIST_ACCUMULATION */
 
@@ -3039,11 +3008,7 @@ _dhd_set_mac_address(dhd_info_t *dhd, int ifidx, uint8 *addr, bool skip_stop)
 exit:
 #ifdef DHD_NOTIFY_MAC_CHANGED
 	if (skip_stop) {
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 0, 0))
 		dev_open(dhd->iflist[ifidx]->net, NULL);
-#else
-		dev_open(dhd->iflist[ifidx]->net);
-#endif
 		dhd->pub.skip_dhd_stop = FALSE;
 		WL_MSG(dhd_ifname(&dhd->pub, ifidx), "notify mac changed done\n");
 	}
@@ -3186,7 +3151,7 @@ int dhd_set_wet_mode(dhd_pub_t *dhdp, uint32 val)
 }
 #endif /* DHD_WET */
 
-#if defined(WL_CFG80211) && (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 0, 0))
+#if defined(WL_CFG80211)
 int32 dhd_role_to_nl80211_iftype(int32 role)
 {
 	switch (role) {
@@ -3207,7 +3172,7 @@ int32 dhd_role_to_nl80211_iftype(int32 role)
 		return NL80211_IFTYPE_UNSPECIFIED;
 	}
 }
-#endif /* WL_CFG80211 && LINUX_VERSION_CODE >= KERNEL_VERSION(3, 0, 0) */
+#endif
 
 static void
 dhd_ifadd_event_handler(void *handle, void *event_info, u8 event)
@@ -3216,9 +3181,9 @@ dhd_ifadd_event_handler(void *handle, void *event_info, u8 event)
 	dhd_if_event_t *if_event = event_info;
 	int ifidx, bssidx;
 	int ret = 0;
-#if defined(WL_CFG80211) && (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 0, 0))
+#if defined(WL_CFG80211)
 	struct wl_if_event_info info;
-#endif /* WL_CFG80211 && LINUX_VERSION_CODE >= KERNEL_VERSION(3, 0, 0) */
+#endif
 	struct net_device *ndev = NULL;
 
 	BCM_REFERENCE(ret);
@@ -3243,7 +3208,7 @@ dhd_ifadd_event_handler(void *handle, void *event_info, u8 event)
 	bssidx = if_event->event.bssidx;
 	DHD_TRACE(("%s: registering if with ifidx %d\n", __FUNCTION__, ifidx));
 
-#if defined(WL_CFG80211) && (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 0, 0))
+#if defined(WL_CFG80211)
 	if (if_event->event.ifidx > 0) {
 		u8 *mac_addr;
 		bzero(&info, sizeof(info));
@@ -3284,7 +3249,7 @@ dhd_ifadd_event_handler(void *handle, void *event_info, u8 event)
 		goto done;
 	}
 
-#endif /* WL_CFG80211 && LINUX_VERSION_CODE >= KERNEL_VERSION(3, 0, 0) */
+#endif
 
 #ifndef PCIE_FULL_DONGLE
 	/* Turn on AP isolation in the firmware for interfaces operating in AP mode */
@@ -3348,7 +3313,7 @@ dhd_ifdel_event_handler(void *handle, void *event_info, u8 event)
 #if defined(WLDWDS) && defined(FOURADDR_AUTO_BRG)
 	dhd_bridge_dev_set(dhd, ifidx, NULL);
 #endif /* WLDWDS && FOURADDR_AUTO_BRG */
-#if defined(WL_CFG80211) && (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 0, 0))
+#if defined(WL_CFG80211)
 	if (if_event->event.ifidx > 0) {
 		/* Do the post interface del ops */
 		if (wl_cfg80211_post_ifdel(dhd->pub.info->iflist[ifidx]->net,
@@ -3361,7 +3326,7 @@ dhd_ifdel_event_handler(void *handle, void *event_info, u8 event)
 	/* For non-cfg80211 drivers */
 	dhd_remove_if(&dhd->pub, ifidx, TRUE);
 
-#endif /* WL_CFG80211 && LINUX_VERSION_CODE >= KERNEL_VERSION(3, 0, 0) */
+#endif
 
 done:
 	MFREE(dhd->pub.osh, if_event, sizeof(dhd_if_event_t));
@@ -3613,11 +3578,7 @@ dhd_set_mac_address(struct net_device *dev, void *addr)
 			 */
 			DEV_ADDR_SET(dev, dhdif->mac_addr);
 #if 0 //def DHD_NOTIFY_MAC_CHANGED
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 0, 0))
 			dev_open(dev, NULL);
-#else
-			dev_open(dev);
-#endif
 #endif /* DHD_NOTIFY_MAC_CHANGED */
 			return ret;
 		}
@@ -3705,17 +3666,7 @@ dhd_os_wlfc_unblock(dhd_pub_t *pub)
 void
 dhd_netif_rx_ni(struct sk_buff * skb)
 {
-#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 18, 0)
-	/* Do not call netif_recieve_skb as this workqueue scheduler is
-	 * not from NAPI Also as we are not in INTR context, do not call
-	 * netif_rx, instead call netif_rx_ni (for kerenl >= 2.6) which
-	 * does netif_rx, disables irq, raise NET_IF_RX softirq and
-	 * enables interrupts back
-	 */
-	netif_rx_ni(skb);
-#else /* LINUX_VERSION_CODE >= KERNEL_VERSION(5, 18, 0) */
 	netif_rx(skb);
-#endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(5, 18, 0) */
 }
 
 /*  This routine do not support Packet chain feature, Currently tested for
@@ -4496,11 +4447,7 @@ update_wake_pkt_info(struct sk_buff *skb)
 		uint event_type;
 
 		ret = wl_host_event_get_data(
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 22)
 			skb_mac_header(skb),
-#else
-			skb->mac.raw,
-#endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 22) */
 			skb->len, &evu);
 		if (ret != BCME_OK) {
 			DHD_ERROR(("%s: wl_host_event_get_data err = %d\n",
@@ -5564,7 +5511,6 @@ EXPORT_SYMBOL(dhd_bus_retry_hang_recovery);
 
 void dhd_unregister_net(struct net_device *net, bool need_rtnl_lock)
 {
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 15, 0))
 	if (need_rtnl_lock) {
 		rtnl_lock();
 		cfg80211_unregister_netdevice(net);
@@ -5572,20 +5518,12 @@ void dhd_unregister_net(struct net_device *net, bool need_rtnl_lock)
 	} else {
 		cfg80211_unregister_netdevice(net);
 	}
-#else
-	if (need_rtnl_lock) {
-		unregister_netdev(net);
-	} else {
-		unregister_netdevice(net);
-	}
-#endif /* KERNEL_VER >= KERNEL_VERSION(5, 15, 0) */
 	return;
 }
 
 int dhd_register_net(struct net_device *net, bool need_rtnl_lock)
 {
 	int err = 0;
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 15, 0))
 	if (need_rtnl_lock) {
 		rtnl_lock();
 		err = cfg80211_register_netdevice(net);
@@ -5593,13 +5531,6 @@ int dhd_register_net(struct net_device *net, bool need_rtnl_lock)
 	} else {
 		err = cfg80211_register_netdevice(net);
 	}
-#else
-	if (need_rtnl_lock) {
-		err = register_netdev(net);
-	} else {
-		err = register_netdevice(net);
-	}
-#endif /* KERNEL_VER >= KERNEL_VERSION(5, 15, 0) */
 	return err;
 }
 
@@ -5791,13 +5722,9 @@ dhd_add_monitor_if(dhd_info_t *dhd)
 
 	dev->netdev_ops = &netdev_monitor_ops;
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 11, 9))
 	/* as priv_destructor calls free_netdev, no need to set need_free_netdev */
 	dev->needs_free_netdev = 0;
 	dev->priv_destructor = free_netdev;
-#else /* LINUX_VERSION_CODE >= KERNEL_VERSION(4, 11, 9) */
-	dev->destructor = free_netdev;
-#endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(4, 11, 9) */
 
 	/* XXX: This is called from IOCTL path, in this case, rtnl_lock is already taken.
 	 * So, register_netdev() shouldn't be called. It leads to deadlock.
@@ -6118,9 +6045,7 @@ done:
  */
 static int
 dhd_ioctl_entry(struct net_device *net, struct ifreq *ifr,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 15, 0))
 	void __user *data,
-#endif /* LINUX_VERSION_CODE > KERNEL_VERSION(5, 15, 0) */
 	int cmd)
 {
 	dhd_info_t *dhd = DHD_DEV_INFO(net);
@@ -6199,7 +6124,6 @@ dhd_ioctl_entry(struct net_device *net, struct ifreq *ifr,
 
 	memset(&ioc, 0, sizeof(ioc));
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 15, 0))
 	/* Copy the ioc control structure part of ioctl request */
 	if (copy_from_user(&ioc, data, sizeof(wl_ioctl_t))) {
 		bcmerror = BCME_BADADDR;
@@ -6211,48 +6135,6 @@ dhd_ioctl_entry(struct net_device *net, struct ifreq *ifr,
 		bcmerror = BCME_BADADDR;
 		goto done;
 	}
-#else
-#ifdef CONFIG_COMPAT
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 6, 0))
-	if (in_compat_syscall())
-#else
-	if (is_compat_task())
-#endif /* LINUX_VER >= 4.6 */
-	{
-		compat_wl_ioctl_t compat_ioc;
-		if (copy_from_user(&compat_ioc, ifr->ifr_data, sizeof(compat_wl_ioctl_t))) {
-			bcmerror = BCME_BADADDR;
-			goto done;
-		}
-		ioc.cmd = compat_ioc.cmd;
-		ioc.buf = compat_ptr(compat_ioc.buf);
-		ioc.len = compat_ioc.len;
-		ioc.set = compat_ioc.set;
-		ioc.used = compat_ioc.used;
-		ioc.needed = compat_ioc.needed;
-		/* To differentiate between wl and dhd read 4 more byes */
-		if ((copy_from_user(&ioc.driver, (char *)ifr->ifr_data + sizeof(compat_wl_ioctl_t),
-			sizeof(uint)) != 0)) {
-			bcmerror = BCME_BADADDR;
-			goto done;
-		}
-	} else
-#endif /* CONFIG_COMPAT */
-	{
-		/* Copy the ioc control structure part of ioctl request */
-		if (copy_from_user(&ioc, ifr->ifr_data, sizeof(wl_ioctl_t))) {
-			bcmerror = BCME_BADADDR;
-			goto done;
-		}
-
-		/* To differentiate between wl and dhd read 4 more byes */
-		if ((copy_from_user(&ioc.driver, (char *)ifr->ifr_data + sizeof(wl_ioctl_t),
-			sizeof(uint)) != 0)) {
-			bcmerror = BCME_BADADDR;
-			goto done;
-		}
-	}
-#endif /* LINUX_VERSION_CODE > KERNEL_VERSION(5, 15, 0) */
 
 	if (!capable(CAP_NET_ADMIN)) {
 		bcmerror = BCME_EPERM;
@@ -6373,9 +6255,7 @@ static void dhd_rollback_cpu_freq(dhd_info_t *dhd)
 #ifdef DHD_PCIE_NATIVE_RUNTIMEPM
 static int
 dhd_ioctl_entry_wrapper(struct net_device *net, struct ifreq *ifr,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 15, 0))
 	void __user *data,
-#endif /* LINUX_VERSION_CODE > KERNEL_VERSION(5, 15, 0) */
 	int cmd)
 {
 	int error;
@@ -6387,11 +6267,7 @@ dhd_ioctl_entry_wrapper(struct net_device *net, struct ifreq *ifr,
 	if (pm_runtime_get_sync(dhd_bus_to_dev(dhd->pub.bus)) < 0)
 		return BCME_ERROR;
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 15, 0))
 	error = dhd_ioctl_entry(net, ifr, data, cmd);
-#else
-	error = dhd_ioctl_entry(net, ifr, cmd);
-#endif /* LINUX_VERSION_CODE > KERNEL_VERSION(5, 15, 0) */
 
 	pm_runtime_mark_last_busy(dhd_bus_to_dev(dhd->pub.bus));
 	pm_runtime_put_autosuspend(dhd_bus_to_dev(dhd->pub.bus));
@@ -6400,7 +6276,7 @@ dhd_ioctl_entry_wrapper(struct net_device *net, struct ifreq *ifr,
 }
 #endif /* DHD_PCIE_NATIVE_RUNTIMEPM */
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 19, 0) && defined(DHD_TCP_LIMIT_OUTPUT)
+#if defined(DHD_TCP_LIMIT_OUTPUT)
 void
 dhd_ctrl_tcp_limit_output_bytes(int level)
 {
@@ -6410,7 +6286,7 @@ dhd_ctrl_tcp_limit_output_bytes(int level)
 		init_net.ipv4.sysctl_tcp_limit_output_bytes = DHD_TCP_LIMIT_OUTPUT_BYTES;
 	}
 }
-#endif /* LINUX_VERSION_CODE > 4.19.0 && DHD_TCP_LIMIT_OUTPUT */
+#endif
 
 void
 dhd_force_collect_socram_during_wifi_onoff(dhd_pub_t *dhdp)
@@ -6739,9 +6615,9 @@ exit:
 		dhd->dhd_state &= ~DHD_ATTACH_STATE_WAKELOCKS_INIT;
 	}
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 19, 0) && defined(DHD_TCP_LIMIT_OUTPUT)
+#if defined(DHD_TCP_LIMIT_OUTPUT)
 	dhd_ctrl_tcp_limit_output_bytes(0);
-#endif /* LINUX_VERSION_CODE > 4.19.0 && DHD_TCP_LIMIT_OUTPUT */
+#endif
 	WL_MSG(net->name, "Exit\n");
 
 	mutex_unlock(&dhd->pub.ndev_op_sync);
@@ -7187,13 +7063,8 @@ dhd_open(struct net_device *net)
 		if (dhd->rx_napi_netdev == NULL) {
 			dhd->rx_napi_netdev = dhd->iflist[ifidx]->net;
 			memset(&dhd->rx_napi_struct, 0, sizeof(struct napi_struct));
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 19, 0)
 			netif_napi_add_weight(dhd->rx_napi_netdev, &dhd->rx_napi_struct,
 				dhd_napi_poll, dhd_napi_weight);
-#else
-			netif_napi_add(dhd->rx_napi_netdev, &dhd->rx_napi_struct,
-				dhd_napi_poll, dhd_napi_weight);
-#endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(5, 19, 0) */
 			DHD_INFO(("%s napi<%p> enabled ifp->net<%p,%s> dhd_napi_weight: %d\n",
 				__FUNCTION__, &dhd->rx_napi_struct, net,
 				net->name, dhd_napi_weight));
@@ -7264,9 +7135,9 @@ dhd_open(struct net_device *net)
 #endif
 	}
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 19, 0) && defined(DHD_TCP_LIMIT_OUTPUT)
+#if defined(DHD_TCP_LIMIT_OUTPUT)
 	dhd_ctrl_tcp_limit_output_bytes(1);
-#endif /* LINUX_VERSION_CODE > 4.19.0 && DHD_TCP_LIMIT_OUTPUT */
+#endif
 
 	dhd->pub.up = 1;
 #if defined(BCMPCIE) && defined(CONFIG_ARCH_MSM) && defined(CONFIG_SEC_PCIE_L1SS)
@@ -7894,7 +7765,6 @@ dhd_allocate_if(dhd_pub_t *dhdpub, int ifidx, const char *name,
 		strlcpy(ifp->net->name, name, IFNAMSIZ);
 	}
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 11, 9))
 	/* as priv_destructor calls free_netdev, no need to set need_free_netdev */
 	ifp->net->needs_free_netdev = 0;
 #ifdef WL_CFG80211
@@ -7905,16 +7775,6 @@ dhd_allocate_if(dhd_pub_t *dhdpub, int ifidx, const char *name,
 #else
 	ifp->net->priv_destructor = free_netdev;
 #endif /* WL_CFG80211 */
-#else /* LINUX_VERSION_CODE >= KERNEL_VERSION(4, 11, 9) */
-#ifdef WL_CFG80211
-	if (ifidx == 0)
-		ifp->net->destructor = free_netdev;
-	else
-		ifp->net->destructor = dhd_netdev_free;
-#else
-	ifp->net->destructor = free_netdev;
-#endif /* WL_CFG80211 */
-#endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(4, 11, 9) */
 	strlcpy(ifp->name, ifp->net->name, sizeof(ifp->name));
 	dhdinfo->iflist[ifidx] = ifp;
 
@@ -8166,26 +8026,14 @@ static struct net_device_ops dhd_ops_pri = {
 	.ndo_stop = dhd_pri_stop,
 	.ndo_get_stats = dhd_get_stats,
 #ifdef DHD_PCIE_NATIVE_RUNTIMEPM
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 15, 0))
 	.ndo_siocdevprivate = dhd_ioctl_entry_wrapper,
-#else
-	.ndo_do_ioctl = dhd_ioctl_entry_wrapper,
-#endif /* LINUX_VERSION_CODE > KERNEL_VERSION(5, 15, 0) */
 	.ndo_start_xmit = dhd_start_xmit_wrapper,
 #else
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 15, 0))
 	.ndo_siocdevprivate = dhd_ioctl_entry,
-#else
-	.ndo_do_ioctl = dhd_ioctl_entry,
-#endif /* LINUX_VERSION_CODE > KERNEL_VERSION(5, 15, 0) */
 	.ndo_start_xmit = dhd_start_xmit,
 #endif /* DHD_PCIE_NATIVE_RUNTIMEPM */
 	.ndo_set_mac_address = dhd_set_mac_address,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 2, 0))
 	.ndo_set_rx_mode = dhd_set_multicast_list,
-#else
-	.ndo_set_multicast_list = dhd_set_multicast_list,
-#endif
 #ifdef DHD_MQ
 	.ndo_select_queue = dhd_select_queue
 #endif
@@ -8198,26 +8046,14 @@ static struct net_device_ops dhd_ops_virt = {
 #endif
 	.ndo_get_stats = dhd_get_stats,
 #ifdef DHD_PCIE_NATIVE_RUNTIMEPM
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 15, 0))
 	.ndo_siocdevprivate = dhd_ioctl_entry_wrapper,
-#else
-	.ndo_do_ioctl = dhd_ioctl_entry_wrapper,
-#endif /* LINUX_VERSION_CODE > KERNEL_VERSION(5, 15, 0) */
 	.ndo_start_xmit = dhd_start_xmit_wrapper,
 #else
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 15, 0))
 	.ndo_siocdevprivate = dhd_ioctl_entry,
-#else
-	.ndo_do_ioctl = dhd_ioctl_entry,
-#endif /* LINUX_VERSION_CODE > KERNEL_VERSION(5, 15, 0) */
 	.ndo_start_xmit = dhd_start_xmit,
 #endif /* DHD_PCIE_NATIVE_RUNTIMEPM */
 	.ndo_set_mac_address = dhd_set_mac_address,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 2, 0))
 	.ndo_set_rx_mode = dhd_set_multicast_list,
-#else
-	.ndo_set_multicast_list = dhd_set_multicast_list,
-#endif
 };
 
 #if (defined(BCM_ROUTER_DHD) && defined(HNDCTF))
@@ -10169,11 +10005,7 @@ dhd_bus_start(dhd_pub_t *dhdp)
 		DHD_GENERAL_LOCK(&dhd->pub, flags);
 		dhd->wd_timer_valid = FALSE;
 		DHD_GENERAL_UNLOCK(&dhd->pub, flags);
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 15, 0)
 		timer_delete_sync(&dhd->timer);
-#else
-		del_timer_sync(&dhd->timer);
-#endif
 
 #endif /* !BCMPCIE_OOB_HOST_WAKE */
 		DHD_STOP_RPM_TIMER(&dhd->pub);
@@ -10232,11 +10064,7 @@ dhd_bus_start(dhd_pub_t *dhdp)
 		DHD_GENERAL_LOCK(&dhd->pub, flags);
 		dhd->wd_timer_valid = FALSE;
 		DHD_GENERAL_UNLOCK(&dhd->pub, flags);
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 15, 0)
 		timer_delete_sync(&dhd->timer);
-#else
-		del_timer_sync(&dhd->timer);
-#endif
 		DHD_ERROR(("%s failed bus is not ready\n", __FUNCTION__));
 		DHD_STOP_RPM_TIMER(&dhd->pub);
 #ifdef BCMSDIO
@@ -10259,11 +10087,7 @@ dhd_bus_start(dhd_pub_t *dhdp)
 		DHD_GENERAL_LOCK(&dhd->pub, flags);
 		dhd->wd_timer_valid = FALSE;
 		DHD_GENERAL_UNLOCK(&dhd->pub, flags);
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 15, 0)
 		timer_delete_sync(&dhd->timer);
-#else
-		del_timer_sync(&dhd->timer);
-#endif
 		DHD_ERROR(("%s failed to sync with dongle\n", __FUNCTION__));
 		DHD_OS_WD_WAKE_UNLOCK(&dhd->pub);
 		return ret;
@@ -14356,11 +14180,7 @@ void dhd_detach(dhd_pub_t *dhdp)
 	dhd->wd_timer_valid = FALSE;
 	DHD_GENERAL_UNLOCK(&dhd->pub, flags);
 	if (timer_valid)
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 15, 0)
 		timer_delete_sync(&dhd->timer);
-#else
-		del_timer_sync(&dhd->timer);
-#endif
 	DHD_STOP_RPM_TIMER(&dhd->pub);
 
 #ifdef BCMDBUS
@@ -15371,11 +15191,7 @@ dhd_os_wd_timer(void *bus, uint wdtick)
 	if (!wdtick && dhd->wd_timer_valid == TRUE) {
 		dhd->wd_timer_valid = FALSE;
 		DHD_GENERAL_UNLOCK(pub, flags);
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 15, 0)
 		timer_delete_sync(&dhd->timer);
-#else
-		del_timer_sync(&dhd->timer);
-#endif
 #ifdef BCMSDIO
 		DHD_OS_WD_WAKE_UNLOCK(pub);
 #endif /* BCMSDIO */
@@ -18153,29 +17969,16 @@ int net_os_wake_lock_ctrl_timeout_enable(struct net_device *dev, int val)
 }
 
 #if defined(DHD_TRACE_WAKE_LOCK)
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 7, 0))
 #include <linux/hashtable.h>
 /* Define 2^5 = 32 bucket size hash table */
 DEFINE_HASHTABLE(wklock_history, 5);
-#else
-#include <linux/hash.h>
-/* Define 2^5 = 32 bucket size hash table */
-struct hlist_head wklock_history[32] = { [0 ... 31] = HLIST_HEAD_INIT };
-#endif /* KERNEL_VER >= KERNEL_VERSION(3, 7, 0) */
 
 atomic_t trace_wklock_onoff;
 static struct wk_trace_record *find_wklock_entry(unsigned long addr)
 {
 	struct wk_trace_record *wklock_info;
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 7, 0))
 	GCC_DIAGNOSTIC_PUSH_SUPPRESS_CAST();
 	hash_for_each_possible(wklock_history, wklock_info, wklock_node, addr)
-#else
-	struct hlist_node *entry;
-	int index = hash_long(addr, ilog2(ARRAY_SIZE(wklock_history)));
-	GCC_DIAGNOSTIC_PUSH_SUPPRESS_CAST();
-	hlist_for_each_entry(wklock_info, entry, &wklock_history[index], wklock_node)
-#endif /* KERNEL_VER >= KERNEL_VERSION(3, 7, 0) */
 	{
 		GCC_DIAGNOSTIC_POP();
 		if (wklock_info->addr == addr) {
@@ -18190,16 +17993,8 @@ static inline void dhd_wk_lock_rec_dump(void)
 	int bkt;
 	struct wk_trace_record *wklock_info;
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 7, 0))
 	GCC_DIAGNOSTIC_PUSH_SUPPRESS_CAST();
 	hash_for_each(wklock_history, bkt, wklock_info, wklock_node)
-#else
-	struct hlist_node *entry = NULL;
-	int max_index = ARRAY_SIZE(wklock_history);
-	GCC_DIAGNOSTIC_PUSH_SUPPRESS_CAST();
-	for (bkt = 0; bkt < max_index; bkt++)
-		hlist_for_each_entry(wklock_info, entry, &wklock_history[bkt], wklock_node)
-#endif /* KERNEL_VER >= KERNEL_VERSION(3, 7, 0) */
 		{
 			GCC_DIAGNOSTIC_POP();
 			switch (wklock_info->lock_type) {
@@ -18227,17 +18022,9 @@ static inline void dhd_wk_lock_rec_dump(void)
 static void dhd_wk_lock_trace_init(struct dhd_info *dhd)
 {
 	unsigned long flags;
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(3, 7, 0))
-	int i;
-#endif /* KERNEL_VER >= KERNEL_VERSION(3, 7, 0) */
 
 	DHD_WAKE_SPIN_LOCK(&dhd->wakelock_spinlock, flags);
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 7, 0))
 	hash_init(wklock_history);
-#else
-	for (i = 0; i < ARRAY_SIZE(wklock_history); i++)
-		INIT_HLIST_HEAD(&wklock_history[i]);
-#endif /* KERNEL_VER >= KERNEL_VERSION(3, 7, 0) */
 	DHD_WAKE_SPIN_UNLOCK(&dhd->wakelock_spinlock, flags);
 	atomic_set(&trace_wklock_onoff, 1);
 }
@@ -18248,27 +18035,13 @@ static void dhd_wk_lock_trace_deinit(struct dhd_info *dhd)
 	struct wk_trace_record *wklock_info;
 	struct hlist_node *tmp;
 	unsigned long flags;
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(3, 7, 0))
-	struct hlist_node *entry = NULL;
-	int max_index = ARRAY_SIZE(wklock_history);
-#endif /* KERNEL_VER >= KERNEL_VERSION(3, 7, 0) */
 
 	DHD_WAKE_SPIN_LOCK(&dhd->wakelock_spinlock, flags);
 	GCC_DIAGNOSTIC_PUSH_SUPPRESS_CAST();
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 7, 0))
 	hash_for_each_safe(wklock_history, bkt, tmp, wklock_info, wklock_node)
-#else
-	for (bkt = 0; bkt < max_index; bkt++)
-		hlist_for_each_entry_safe(wklock_info, entry, tmp,
-			&wklock_history[bkt], wklock_node)
-#endif /* KERNEL_VER >= KERNEL_VERSION(3, 7, 0)) */
 		{
 			GCC_DIAGNOSTIC_POP();
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 7, 0))
 			hash_del(&wklock_info->wklock_node);
-#else
-			hlist_del_init(&wklock_info->wklock_node);
-#endif /* KERNEL_VER >= KERNEL_VERSION(3, 7, 0)) */
 			kfree(wklock_info);
 		}
 	DHD_WAKE_SPIN_UNLOCK(&dhd->wakelock_spinlock, flags);
@@ -20150,11 +19923,7 @@ dhd_export_debug_data(void *mem_buf, void *fp, const void *user_buf, uint32 buf_
 		}
 	} else if (user_buf) {
 #ifdef CONFIG_COMPAT
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 6, 0))
 		if (in_compat_syscall())
-#else
-		if (is_compat_task())
-#endif /* LINUX_VER >= 4.6 */
 		{
 			void * usr_ptr =  compat_ptr((uintptr_t) user_buf);
 			ret = copy_to_user((void *)((uintptr_t)usr_ptr + (*(int *)pos)),
@@ -20938,13 +20707,9 @@ int custom_xps_map_set(struct net_device *net, char *buf, size_t len)
 		return err;
 	}
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 10, 0))
 	cpus_read_lock();
 	err = __netif_set_xps_queue(net, cpumask_bits(mask), 0, XPS_CPUS);
 	cpus_read_unlock();
-#else
-	err = netif_set_xps_queue(net, mask, 0);
-#endif
 
 	free_cpumask_var(mask);
 
@@ -20961,23 +20726,11 @@ void custom_xps_map_clear(struct net_device *net)
 	DHD_INFO(("%s : Entered.\n", __FUNCTION__));
 
     rcu_read_lock();
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 13, 0))
 	dev_maps = rcu_dereference(net->xps_maps[XPS_CPUS]);
-#elif (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 19, 0))
-	dev_maps = rcu_dereference(net->xps_cpus_map);
-#else
-    dev_maps = rcu_dereference(net->xps_maps);
-#endif
     rcu_read_unlock();
 
 	if (dev_maps) {
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 13, 0))
 		RCU_INIT_POINTER(net->xps_maps[XPS_CPUS], NULL);
-#elif (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 19, 0))
-		RCU_INIT_POINTER(net->xps_cpus_map, NULL);
-#else
-		RCU_INIT_POINTER(net->xps_maps, NULL);
-#endif
 		kfree_rcu(dev_maps, rcu);
 		DHD_INFO(("%s : xps_cpus map clear.\n", __FUNCTION__));
 	}
@@ -21084,19 +20837,11 @@ int custom_rps_map_set(struct netdev_rx_queue *queue, char *buf, size_t len)
 	spin_unlock(&rps_map_lock);
 
 	if (map) {
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 2, 0))
 		static_key_slow_inc(&rps_needed.key);
-#else
-		static_key_slow_inc(&rps_needed);
-#endif
 	}
 	if (old_map) {
 		kfree_rcu(old_map, rcu);
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 2, 0))
 		static_key_slow_dec(&rps_needed.key);
-#else
-		static_key_slow_dec(&rps_needed);
-#endif
 	}
 	free_cpumask_var(mask);
 
@@ -21231,18 +20976,9 @@ dhd_linux_get_primary_netdev(dhd_pub_t *dhdp)
 static int
 dhd_create_to_notifier_skt(void)
 {
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 7, 0))
 	/* Kernel 3.7 onwards this API accepts only 3 arguments. */
 	/* Kernel version 3.6 is a special case which accepts 4 arguments */
 	nl_to_event_sk = netlink_kernel_create(&init_net, BCM_NL_USER, &dhd_netlink_cfg);
-#elif (LINUX_VERSION_CODE < KERNEL_VERSION(3, 6, 0))
-	/* Kernel version 3.5 and below use this old API format */
-	nl_to_event_sk = netlink_kernel_create(&init_net, BCM_NL_USER, 0,
-			dhd_process_daemon_msg, NULL, THIS_MODULE);
-#else
-	nl_to_event_sk = netlink_kernel_create(&init_net, BCM_NL_USER, THIS_MODULE,
-			&dhd_netlink_cfg);
-#endif /* (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 7, 0)) */
 	if (!nl_to_event_sk)
 	{
 		DHD_CONS_ONLY(("Error creating socket.\n"));
@@ -22245,12 +21981,7 @@ dhd_print_kirqstats(dhd_pub_t *dhd, unsigned int irq_num)
 	struct bcmstrbuf strbuf;
 	char tmp_buf[KIRQ_PRINT_BUF_LEN];
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 28))
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(5, 11, 0))
-	desc = irq_to_desc(irq_num);
-#else // (LINUX_VERSION_CODE < KERNEL_VERSION(5, 11, 0))
 	desc = irq_data_to_desc(irq_get_irq_data(irq_num));
-#endif // (LINUX_VERSION_CODE < KERNEL_VERSION(5, 11, 0))
 	if (!desc) {
 		DHD_ERROR(("%s : irqdesc is not found \n", __FUNCTION__));
 		return;
@@ -22260,11 +21991,7 @@ dhd_print_kirqstats(dhd_pub_t *dhd, unsigned int irq_num)
 	bcm_bprintf(&strbuf, "dhd irq %u:", irq_num);
 	for_each_online_cpu(i)
 		bcm_bprintf(&strbuf, "%10u ",
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(6, 10, 0))
-			desc->kstat_irqs ? *per_cpu_ptr(desc->kstat_irqs, i) : 0);
-#else
 			desc->kstat_irqs ? *per_cpu_ptr(desc->kstat_irqs, i) : (struct irqstat) { });
-#endif
 	if (desc->irq_data.chip) {
 		if (desc->irq_data.chip->name)
 			bcm_bprintf(&strbuf, " %8s", desc->irq_data.chip->name);
@@ -22273,20 +22000,17 @@ dhd_print_kirqstats(dhd_pub_t *dhd, unsigned int irq_num)
 	} else {
 		bcm_bprintf(&strbuf, " %8s", "None");
 	}
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 1, 0))
 	if (desc->irq_data.domain)
 		bcm_bprintf(&strbuf, " %d", (int)desc->irq_data.hwirq);
 #ifdef CONFIG_GENERIC_IRQ_SHOW_LEVEL
 	bcm_bprintf(&strbuf, " %-8s", irqd_is_level_type(&desc->irq_data) ? "Level" : "Edge");
 #endif
-#endif /* LINUX VERSION > 3.1.0 */
 
 	if (desc->name)
 		bcm_bprintf(&strbuf, "-%-8s", desc->name);
 
 	DHD_ERROR(("%s\n", strbuf.origbuf));
 	raw_spin_unlock_irqrestore(&desc->lock, flags);
-#endif /* LINUX VERSION > 2.6.28 */
 }
 #endif /* BCMPCIE */
 
@@ -23557,11 +23281,7 @@ dhd_ring_whole_unlock(void *_ring)
 }
 /* END of DHD RING */
 
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(3, 19, 0))
-#define DHD_VFS_INODE(dir) (dir->d_inode)
-#else
 #define DHD_VFS_INODE(dir) d_inode(dir)
-#endif /* LINUX_VERSION_CODE < KERNEL_VERSION(3, 19, 0) */
 
 #if ((defined DHD_DUMP_MNGR) || (defined DNGL_AXI_ERROR_LOGGING))
 int
@@ -23578,12 +23298,8 @@ dhd_file_delete(char *path)
 		return err;
 	}
 	if (
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 13, 0))
 		!d_is_file(file_path.dentry) ||
-#if (LINUX_VERSION_CODE > KERNEL_VERSION(4, 1, 0))
 		d_really_is_negative(file_path.dentry) ||
-#endif /* LINUX_VERSION_CODE > KERNEL_VERSION(4, 1, 0) */
-#endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(3, 13, 0) */
 		FALSE)
 	{
 		err = -EINVAL;
@@ -24303,21 +24019,13 @@ dhd_bridge_dev_set(dhd_info_t *dhd, int ifidx, struct net_device *dev)
 			const struct net_device_ops *ops = br_dev->netdev_ops;
 			if (ops) {
 				if (dev) {
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 15, 0))
 					err = ops->ndo_add_slave(br_dev, dev, NULL);
-#else
-					err = ops->ndo_add_slave(br_dev, dev);
-#endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(4, 15, 0) */
 					if (err)
 						WL_MSG(dev->name, "add to %s failed %d\n", br_dev->name, err);
 					else
 						WL_MSG(dev->name, "slave added to %s\n", br_dev->name);
 					/* Also bring wds0.x interface up automatically */
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 0, 0))
 					dev_change_flags(dev, dev->flags | IFF_UP, NULL);
-#else
-					dev_change_flags(dev, dev->flags | IFF_UP);
-#endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(5, 0, 0) */
 				} else {
 					err = ops->ndo_del_slave(br_dev, pdev);
 					if (err)

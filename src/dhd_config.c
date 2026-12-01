@@ -1406,11 +1406,7 @@ dhd_conf_set_tput_patch(dhd_pub_t *dhd)
 #if defined(SET_RPS_CPUS)
 		conf->rps_cpus = FALSE;
 #endif /* SET_RPS_CPUS */
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 1, 0))
 		conf->orphan_move = 1;
-#else
-		conf->orphan_move = 0;
-#endif
 		conf->flow_ring_queue_threshold = 2048;
 #endif /* BCMPCIE */
 #ifdef DHDTCPACK_SUPPRESS
@@ -5301,11 +5297,7 @@ dhd_conf_tput_improve(dhd_pub_t *dhd)
 		conf->dhd_txminmax = -1;
 		conf->txinrx_thres = 128;
 #endif
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 1, 0))
 		conf->orphan_move = 1;
-#else
-		conf->orphan_move = 0;
-#endif
 	}
 }
 
@@ -5674,11 +5666,7 @@ dhd_conf_preinit(dhd_pub_t *dhd)
 	conf->dhcpd_enable = -1;
 #endif
 	conf->orphan_move = 0;
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 1, 0))
 	conf->tsq = 10;
-#else
-	conf->tsq = 0;
-#endif
 #ifdef DHDTCPACK_SUPPRESS
 #ifdef BCMPCIE
 	conf->tcpack_sup_mode = TCPACK_SUP_HOLD;

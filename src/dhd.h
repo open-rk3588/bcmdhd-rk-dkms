@@ -46,16 +46,10 @@
 #include <linux/ethtool.h>
 #include <linux/proc_fs.h>
 #include <asm/uaccess.h>
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 12, 0)
 #include <linux/unaligned.h>
-#else
-#include <asm/unaligned.h>
-#endif
 #include <linux/fs.h>
 #include <linux/namei.h>
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 11, 0)
 #include <linux/sched/types.h>
-#endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(4, 11, 0) */
 #ifdef DHD_BUZZZ_LOG_ENABLED
 #include <dhd_buzzz.h>
 #endif /* DHD_BUZZZ_LOG_ENABLED */
@@ -114,12 +108,11 @@ int get_scheduler_policy(struct task_struct *p);
 #endif /* DEBUG_DPC_THREAD_WATCHDOG */
 
 #if defined(LINUX) || defined(linux)
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 14, 0) && LINUX_VERSION_CODE < \
-	KERNEL_VERSION(3, 18, 0) || defined(CONFIG_BCMDHD_VENDOR_EXT))
+#if defined(CONFIG_BCMDHD_VENDOR_EXT)
 #ifndef WL_VENDOR_EXT_SUPPORT
 #define WL_VENDOR_EXT_SUPPORT
 #endif /* WL_VENDOR_EXT_SUPPORT */
-#endif /* 3.18 > KERNEL_VER >= 3.14 || defined(CONFIG_BCMDHD_VENDOR_EXT) */
+#endif
 #endif /* defined (LINUX) || defined(linux) */
 
 #if defined(KEEP_ALIVE)
@@ -2393,7 +2386,7 @@ bool dhd_net_if_locked(struct net_device *dev);
 extern void wl_android_post_init(void); // terence 20120530: fix critical section in dhd_open and dhdsdio_probe
 #endif /* MULTIPLE_SUPPLICANT */
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 25)) && defined(MULTIPLE_SUPPLICANT)
+#if defined(MULTIPLE_SUPPLICANT)
 extern struct mutex _dhd_mutex_lock_;
 #define DHD_MUTEX_IS_LOCK_RETURN() \
 	if (mutex_is_locked(&_dhd_mutex_lock_) != 0) { \
@@ -4614,9 +4607,9 @@ extern int hdm_wifi_support;
 #endif /* DHD_SUPPORT_HDM */
 
 #if defined(linux) || defined(LINUX)
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 19, 0) && defined(DHD_TCP_LIMIT_OUTPUT)
+#if defined(DHD_TCP_LIMIT_OUTPUT)
 void dhd_ctrl_tcp_limit_output_bytes(int level);
-#endif /* LINUX_VERSION_CODE > 4.19.0 && DHD_TCP_LIMIT_OUTPUT */
+#endif
 #endif /* linux || LINUX */
 
 #if defined(__linux__)
@@ -4707,11 +4700,7 @@ static INLINE int dhd_vfs_write(struct file *filep, char *buf, size_t size, loff
 
 static INLINE int dhd_vfs_fsync(struct file *filep, int datasync)
 {
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 35))
 	return vfs_fsync(filep, datasync);
-#else
-	return vfs_fsync(filep, filep->f_path.dentry, 0);
-#endif
 }
 
 static INLINE long dhd_vfs_size_read(struct file *fp)
@@ -4724,24 +4713,10 @@ static INLINE int dhd_kern_path(char *name, int flags, struct path *file_path)
 	return kern_path(name, flags, file_path);
 }
 
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(3, 19, 0))
-#define DHD_VFS_INODE(dir) (dir->d_inode)
-#else
 #define DHD_VFS_INODE(dir) d_inode(dir)
-#endif /* LINUX_VERSION_CODE < KERNEL_VERSION(3, 19, 0) */
 
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(3, 13, 0)) && (RHEL_RELEASE_CODE < \
-	RHEL_RELEASE_VERSION(7, 6))
-#define DHD_VFS_UNLINK(dir, file_path, c) vfs_unlink(DHD_VFS_INODE(dir), file_path.dentry)
-#elif (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 3, 0))
 #define DHD_VFS_UNLINK(dir, file_path, c)  \
 	vfs_unlink(mnt_idmap(file_path.mnt), DHD_VFS_INODE(dir), file_path.dentry, c)
-#elif (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 12, 0))
-#define DHD_VFS_UNLINK(dir, file_path, c)  \
-	vfs_unlink(mnt_user_ns(file_path.mnt), DHD_VFS_INODE(dir), file_path.dentry, c)
-#else
-#define DHD_VFS_UNLINK(dir, file_path, c) vfs_unlink(DHD_VFS_INODE(dir), file_path.dentry, c)
-#endif /* LINUX_VERSION_CODE < KERNEL_VERSION(3, 13, 0) */
 #else
 #define DHD_VFS_UNLINK(dir, file_path, c) 0
 

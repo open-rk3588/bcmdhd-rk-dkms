@@ -247,7 +247,6 @@ void dhd_select_cpu_candidacy(dhd_info_t *dhd)
  * for load balancing.
  */
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 10, 0))
 
 int dhd_cpu_startup_callback(unsigned int cpu)
 {
@@ -284,50 +283,9 @@ int dhd_cpu_teardown_callback(unsigned int cpu)
 
 	return 0;
 }
-#else
-int
-dhd_cpu_callback(struct notifier_block *nfb, unsigned long action, void *hcpu)
-{
-	unsigned long int cpu = (unsigned long int)hcpu;
-	dhd_info_t *dhd;
-
-	GCC_DIAGNOSTIC_PUSH_SUPPRESS_CAST();
-	dhd = container_of(nfb, dhd_info_t, cpu_notifier);
-	GCC_DIAGNOSTIC_POP();
-
-	if (!dhd || !(dhd->dhd_state & DHD_ATTACH_STATE_LB_ATTACH_DONE)) {
-		DHD_INFO(("%s(): LB data is not initialized yet.\n",
-			__FUNCTION__));
-		return NOTIFY_BAD;
-	}
-
-	/* XXX: Do we need other action types ? */
-	switch (action)
-	{
-		case CPU_ONLINE:
-		case CPU_ONLINE_FROZEN:
-			DHD_LB_STATS_INCR(dhd->cpu_online_cnt[cpu]);
-			cpumask_set_cpu(cpu, dhd->cpumask_curr_avail);
-			dhd_select_cpu_candidacy(dhd);
-			break;
-
-		case CPU_DOWN_PREPARE:
-		case CPU_DOWN_PREPARE_FROZEN:
-			DHD_LB_STATS_INCR(dhd->cpu_offline_cnt[cpu]);
-			cpumask_clear_cpu(cpu, dhd->cpumask_curr_avail);
-			dhd_select_cpu_candidacy(dhd);
-			break;
-		default:
-			break;
-	}
-
-	return NOTIFY_OK;
-}
-#endif /* LINUX_VERSION_CODE < 4.10.0 */
 
 int dhd_register_cpuhp_callback(dhd_info_t *dhd)
 {
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 10, 0))
 	dhd->dhd_cpuhp_state = cpuhp_setup_state(CPUHP_AP_ONLINE_DYN, "dhd",
 		dhd_cpu_startup_callback, dhd_cpu_teardown_callback);
 
@@ -335,31 +293,16 @@ int dhd_register_cpuhp_callback(dhd_info_t *dhd)
 		DHD_ERROR(("%s(): cpuhp_setup_state failed %d RX LB won't happen \r\n",
 			__FUNCTION__, dhd->dhd_cpuhp_state));
 	}
-#else
-	/*
-	 * If we are able to initialize CPU masks, lets register to the
-	 * CPU Hotplug framework to change the CPU for each job dynamically
-	 * using candidacy algorithm.
-	 */
-	dhd->cpu_notifier.notifier_call = dhd_cpu_callback;
-	register_hotcpu_notifier(&dhd->cpu_notifier); /* Register a callback */
-#endif /* LINUX_VERSION_CODE < 4.10.0 */
 	return dhd->dhd_cpuhp_state;
 }
 
 int dhd_unregister_cpuhp_callback(dhd_info_t *dhd)
 {
 	int ret = 0;
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 10, 0))
 	/* Don't want to call tear down while unregistering */
 	if (dhd->dhd_cpuhp_state >= 0) {
 		cpuhp_remove_state_nocalls(dhd->dhd_cpuhp_state);
 	}
-#else
-	if (dhd->cpu_notifier.notifier_call != NULL) {
-		unregister_cpu_notifier(&dhd->cpu_notifier);
-	}
-#endif /* LINUX_VERSION_CODE < 4.10.0 */
 	return ret;
 }
 

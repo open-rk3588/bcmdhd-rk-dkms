@@ -86,9 +86,7 @@ typedef struct wl_conn_info {
 #if defined(WL_EXT_IAPSTA) || defined(USE_IW)
 s32 wl_ext_connect(struct net_device *dev, wl_conn_info_t *conn_info);
 #endif /* WL_EXT_IAPSTA || USE_IW */
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 0, 0))
 #define strnicmp(str1, str2, len) strncasecmp((str1), (str2), (len))
-#endif
 
 /* terence:
  * BSSCACHE: Cache bss list

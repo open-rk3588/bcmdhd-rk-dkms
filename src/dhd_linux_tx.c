@@ -63,11 +63,7 @@
 #include <linux/rtc.h>
 #include <linux/namei.h>
 #include <asm/uaccess.h>
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 12, 0)
 #include <linux/unaligned.h>
-#else
-#include <asm/unaligned.h>
-#endif
 #include <dhd_linux_priv.h>
 
 #include <epivers.h>
@@ -520,14 +516,9 @@ BCMFASTPATH(dhd_sendpkt)(dhd_pub_t *dhdp, int ifidx, void *pktbuf)
 }
 
 #ifdef DHD_MQ
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 14, 0))
 static uint16
 BCMFASTPATH(dhd_select_queue)(struct net_device *net, struct sk_buff *skb,
        void *accel_priv, select_queue_fallback_t fallback)
-#else
-static uint16
-BCMFASTPATH(dhd_select_queue)(struct net_device *net, struct sk_buff *skb)
-#endif /* LINUX_VERSION_CODE */
 {
 	dhd_info_t *dhd_info = DHD_DEV_INFO(net);
 	dhd_pub_t *dhdp = &dhd_info->pub;
@@ -537,7 +528,6 @@ BCMFASTPATH(dhd_select_queue)(struct net_device *net, struct sk_buff *skb)
 	BCM_REFERENCE(dhdp);
 	BCM_REFERENCE(prio);
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 14, 0))
 	if (mq_select_disable) {
 		/* if driver side queue selection is disabled via sysfs, call the kernel
 		* supplied fallback function to select the queue, which is usually
@@ -545,7 +535,6 @@ BCMFASTPATH(dhd_select_queue)(struct net_device *net, struct sk_buff *skb)
 		*/
 		return fallback(net, skb);
 	}
-#endif /* LINUX_VERSION */
 
 	prio = dhdp->flow_prio_map[skb->priority];
 	if (prio < AC_COUNT)
@@ -865,7 +854,7 @@ BCMFASTPATH(dhd_start_xmit)(struct sk_buff *skb, struct net_device *net)
 	}
 #endif /* DHD_PSTA */
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 19, 0) && defined(DHD_TCP_PACING_SHIFT)
+#if defined(DHD_TCP_PACING_SHIFT)
 #ifndef DHD_DEFAULT_TCP_PACING_SHIFT
 #define DHD_DEFAULT_TCP_PACING_SHIFT 7
 #endif /* DHD_DEFAULT_TCP_PACING_SHIFT */
@@ -877,7 +866,7 @@ BCMFASTPATH(dhd_start_xmit)(struct sk_buff *skb, struct net_device *net)
 	if (!cfg->vsdb_mode)
 #endif /* (BCMPCIE) && (DHD_VSDB_SKIP_ORPHAN) && defined(WL_CFG80211) */
 	skb_orphan(skb);
-#endif /* LINUX_VERSION_CODE >= 4.19.0 && DHD_TCP_PACING_SHIFT */
+#endif
 
 	/* move from dhdsdio_sendfromq(), try to orphan skb early */
 	if (dhd->pub.conf->orphan_move == 2)

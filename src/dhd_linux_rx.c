@@ -64,11 +64,7 @@
 #include <linux/rtc.h>
 #include <linux/namei.h>
 #include <asm/uaccess.h>
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 12, 0)
 #include <linux/unaligned.h>
-#else
-#include <asm/unaligned.h>
-#endif
 #include <dhd_linux_priv.h>
 
 #include <epivers.h>
@@ -344,15 +340,9 @@ dhd_rx_frame(dhd_pub_t *dhdp, int ifidx, void *pktbuf, int numpkt, uint8 chan)
 				if (qdisc != NULL && (qdisc->flags & TCQ_F_INGRESS)) {
 					if (
 #if defined(CONFIG_NET_XGRESS)
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 6, 0))
 						(ifp->net->tcx_ingress != NULL) ||
-#endif /* LINUX_VERSION >= 6.6.0 */
 #elif defined(CONFIG_NET_CLS_ACT)
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 15, 0))
 						(ifp->net->miniq_ingress != NULL) ||
-#elif (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 2, 0))
-						(ifp->net->ingress_cl_list != NULL) ||
-#endif /* LINUX_VERSION >= 4.2.0 */
 #endif /* CONFIG_NET_CLS_ACT */
 						0 ) {
 						dhd_gro_enable = FALSE;
@@ -1011,9 +1001,6 @@ dhd_rx_frame(dhd_pub_t *dhdp, int ifidx, void *pktbuf, int numpkt, uint8 chan)
 #endif /* DHD_WAKE_STATUS */
 		}
 
-#if LINUX_VERSION_CODE < KERNEL_VERSION(4, 11, 0)
-		ifp->net->last_rx = jiffies;
-#endif /* LINUX_VERSION_CODE < KERNEL_VERSION(4, 11, 0) */
 
 		if (ntoh16(skb->protocol) != ETHER_TYPE_BRCM) {
 			dhdp->dstats.rx_bytes += skb->len;

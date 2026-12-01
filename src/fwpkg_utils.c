@@ -23,9 +23,6 @@
 
 #ifndef BCMDRIVER
 #include <stdio.h>
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(5, 16, 0))
-#include <stdarg.h>
-#endif /* LINUX_VERSION_CODE < KERNEL_VERSION(5, 16, 0) */
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>

@@ -130,16 +130,8 @@ typedef unsigned __int64 uint64;
 #endif /* TARGETENV_android */
 #ifdef __KERNEL__
 #include <linux/version.h>
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 19))
 #define TYPEDEF_BOOL
-#endif	/* >= 2.6.19 */
 /* special detection for 2.6.18-128.7.1.0.1.el5 */
-#if (LINUX_VERSION_CODE == KERNEL_VERSION(2, 6, 18))
-#include <linux/compiler.h>
-#ifdef noinline_for_stack
-#define TYPEDEF_BOOL
-#endif
-#endif	/* == 2.6.18 */
 #endif	/* __KERNEL__ */
 #endif	/* linux && !EFI */
 

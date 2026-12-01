@@ -328,11 +328,7 @@ wl_ext_genl_recv(struct sk_buff *skb, struct genl_info *info)
 	}
 	dev = zconf->dev;
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(3, 7, 0)
 	AGENL_TRACE(dev->name, "Enter snd_portid=%d\n", info->snd_portid);
-#else
-	AGENL_TRACE(dev->name, "Enter\n");
-#endif
 	na = info->attrs[GENL_CUSTOM_ATTR_MSG];
 
 	if (na) {
@@ -471,9 +467,7 @@ wl_ext_genl_bind(struct sk_buff *skb, struct genl_info *info)
 	}
 
 	if (bind) {
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(3, 7, 0)
 		zconf->bind_pid = info->snd_portid;
-#endif
 		AGENL_TRACE(dev->name, "BIND pid = %d\n", zconf->bind_pid);
 #ifdef SENDPROB
 		wl_ext_set_probreq(dev, TRUE);
@@ -482,11 +476,7 @@ wl_ext_genl_bind(struct sk_buff *skb, struct genl_info *info)
 		zconf->pm = dhd->conf->pm;
 		dhd->conf->pm = PM_OFF;
 	} else {
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(3, 7, 0)
 		AGENL_TRACE(dev->name, "UNBIND snd_portid = %d\n", info->snd_portid);
-#else
-		AGENL_TRACE(dev->name, "UNBIND pid = %d\n", zconf->bind_pid);
-#endif
 		zconf->bind_pid = -1;
 #ifdef SENDPROB
 		wl_ext_set_probreq(dev, FALSE);
@@ -514,16 +504,9 @@ wl_ext_genl_init(struct net_device *net)
 	}
 	dhd->zconf = (void *)zconf;
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 10, 0)
 	ret = genl_register_family(&wl_ext_genl_family);
 	//fix me: how to attach wl_ext_genl_ops
 	ret = -1;
-#elif LINUX_VERSION_CODE >= KERNEL_VERSION(3, 13, 0)
-	ret = genl_register_family_with_ops(&wl_ext_genl_family, wl_ext_genl_ops);
-#else
-	ret = genl_register_family_with_ops(&wl_ext_genl_family, wl_ext_genl_ops,
-		ARRAY_SIZE(wl_ext_genl_ops));
-#endif
 	if (ret != 0) {
 		AGENL_ERROR(net->name, "GE_NELINK family registration fail\n");
 		goto err;

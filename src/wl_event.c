@@ -76,12 +76,8 @@ typedef struct wl_event_params {
 	struct event_handler_head evt_head;
 	struct list_head eq_list;	/* used for event queue */
 	spinlock_t eq_lock;	/* for event queue synchronization */
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(3, 0, 0))
-	tsk_ctl_t thr_event_ctl;
-#else
 	struct workqueue_struct *event_workq;   /* workqueue for event */
 	struct work_struct event_work;		/* work item for event */
-#endif
 	struct mutex event_sync;
 } wl_event_params_t;
 
@@ -190,13 +186,8 @@ wl_ext_event_put_event(struct wl_event_q *e)
 	kfree(e);
 }
 
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(3, 0, 0))
-static int wl_ext_event_handler(void *data);
-#define WL_EXT_EVENT_HANDLER() static int wl_ext_event_handler(void *data)
-#else
 static void wl_ext_event_handler(struct work_struct *data);
 #define WL_EXT_EVENT_HANDLER() static void wl_ext_event_handler(struct work_struct *data)
-#endif
 
 WL_EXT_EVENT_HANDLER()
 {
@@ -206,21 +197,8 @@ WL_EXT_EVENT_HANDLER()
 	struct event_handler_list *evt_node;
 	dhd_pub_t *dhd;
 	unsigned long flags = 0;
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(3, 0, 0))
-	tsk_ctl_t *tsk = (tsk_ctl_t *)data;
-	event_params = (struct wl_event_params *)tsk->parent;
-#else
 	BCM_SET_CONTAINER_OF(event_params, data, struct wl_event_params, event_work);
-#endif
 
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(3, 0, 0))
-	while (1) {
-	if (down_interruptible(&tsk->sema) == 0) {
-		SMP_RD_BARRIER_DEPENDS();
-		if (tsk->terminated) {
-			break;
-		}
-#endif
 	DHD_EVENT_WAKE_LOCK(event_params->pub);
 	while ((e = wl_ext_event_deq_event(event_params))) {
 		if (e->emsg.ifidx >= DHD_MAX_IFS) {
@@ -258,13 +236,6 @@ fail:
 		wl_ext_event_put_event(e);
 	}
 	DHD_EVENT_WAKE_UNLOCK(event_params->pub);
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(3, 0, 0))
-	} else {
-		break;
-	}
-	}
-	complete_and_exit(&tsk->completed, 0);
-#endif
 }
 
 void
@@ -279,22 +250,14 @@ wl_ext_event_send(void *params, const wl_event_msg_t * e, void *data)
 		return;
 	}
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 0, 0))
 	if (event_params->event_workq == NULL) {
 		EVENT_ERROR("wlan", "Event handler is not created %d(%s)\n",
 			event_type, bcmevent_get_name(event_type));
 		return;
 	}
-#endif
 
 	if (likely(!wl_ext_event_enq_event(event_params, event_type, e, data))) {
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(3, 0, 0))
-		if (event_params->thr_event_ctl.thr_pid >= 0) {
-			up(&event_params->thr_event_ctl.sema);
-		}
-#else
 		queue_work(event_params->event_workq, &event_params->event_work);
-#endif
 	}
 }
 
@@ -304,12 +267,6 @@ wl_ext_event_create_handler(struct wl_event_params *event_params)
 	int ret = 0;
 	EVENT_TRACE("wlan", "Enter\n");
 
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(3, 0, 0))
-	PROC_START(wl_ext_event_handler, event_params, &event_params->thr_event_ctl, 0, "ext_eventd");
-	if (event_params->thr_event_ctl.thr_pid < 0) {
-		ret = -ENOMEM;
-	}
-#else
 	/* Allocate workqueue for event */
 	if (!event_params->event_workq) {
 		event_params->event_workq = alloc_workqueue("ext_eventd",
@@ -322,7 +279,6 @@ wl_ext_event_create_handler(struct wl_event_params *event_params)
 	} else {
 		INIT_WORK(&event_params->event_work, wl_ext_event_handler);
 	}
-#endif
 
 	return ret;
 }
@@ -347,17 +303,11 @@ wl_ext_event_free(struct wl_event_params *event_params)
 static void
 wl_ext_event_destroy_handler(struct wl_event_params *event_params)
 {
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(3, 0, 0))
-	if (event_params->thr_event_ctl.thr_pid >= 0) {
-		PROC_STOP(&event_params->thr_event_ctl);
-	}
-#else
 	if (event_params && event_params->event_workq) {
 		cancel_work_sync(&event_params->event_work);
 		destroy_workqueue(event_params->event_workq);
 		event_params->event_workq = NULL;
 	}
-#endif
 }
 
 int

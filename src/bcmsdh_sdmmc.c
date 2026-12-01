@@ -43,14 +43,12 @@
 #include <dhd.h>
 #include <dhd_dbg.h>
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 27)) && defined(CONFIG_PM_SLEEP)
+#if defined(CONFIG_PM_SLEEP)
 #include <linux/suspend.h>
 extern volatile bool dhd_mmc_suspend;
 #endif
 #include "bcmsdh_sdmmc.h"
 
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(3, 3, 0)) || \
-	(LINUX_VERSION_CODE >= KERNEL_VERSION(4, 4, 0))
 static inline void
 mmc_host_clk_hold(struct mmc_host *host)
 {
@@ -70,7 +68,6 @@ mmc_host_clk_rate(struct mmc_host *host)
 {
 	return host->ios.clock;
 }
-#endif /* LINUX_VERSION_CODE < KERNEL_VERSION(3, 3, 0) */
 
 #ifndef BCMSDH_MODULE
 extern int sdio_function_init(void);
@@ -83,22 +80,10 @@ static void IRQHandlerF2(struct sdio_func *func);
 #endif /* !defined(OOB_INTR_ONLY) */
 static int sdioh_sdmmc_get_cisaddr(sdioh_info_t *sd, uint32 regaddr);
 #if defined(ENABLE_INSMOD_NO_FW_LOAD)
-#if defined(MMC_SW_RESET) && LINUX_VERSION_CODE >= KERNEL_VERSION(4, 18, 0)
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 19, 0)
+#if defined(MMC_SW_RESET)
 extern int mmc_sw_reset(struct mmc_card *card);
-#else
-extern int mmc_sw_reset(struct mmc_host *host);
-#endif
-#elif defined(MMC_HW_RESET) && LINUX_VERSION_CODE >= KERNEL_VERSION(4, 2, 0)
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 18, 0)
+#elif defined(MMC_HW_RESET)
 extern int mmc_hw_reset(struct mmc_card *card);
-#else
-extern int mmc_hw_reset(struct mmc_host *host);
-#endif
-#elif defined(BUS_POWER_RESTORE) && \
-LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 32) && LINUX_VERSION_CODE < KERNEL_VERSION(4, 19, 0)
-#undef MMC_SW_RESET
-#undef MMC_HW_RESET
 #else
 extern int sdio_reset_comm(struct mmc_card *card);
 #endif
@@ -1569,9 +1554,7 @@ sdioh_request_buffer(sdioh_info_t *sd, uint pio_dma, uint fix_inc, uint write, u
 	}
 
 	ASSERT(buffer);
-#if LINUX_VERSION_CODE > KERNEL_VERSION(2, 6, 24)
 	is_vmalloc = is_vmalloc_addr(buffer);
-#endif /* LINUX_VERSION_CODE > KERNEL_VERSION(2, 6, 24) */
 
 	/* buffer and length are aligned, use it directly so we can avoid memory copy */
 	if ((((ulong)buffer & DMA_ALIGN_MASK) == 0) && ((buf_len & DMA_ALIGN_MASK) == 0) &&
@@ -1689,18 +1672,14 @@ sdioh_sdmmc_card_regread(sdioh_info_t *sd, int func, uint32 regaddr, int regsize
 #if !defined(OOB_INTR_ONLY)
 void sdio_claim_host_lock_local(sdioh_info_t *sd) // terence 20140926: fix for claim host issue
 {
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 25))
 	if (sd)
 		mutex_lock(&sd->claim_host_mutex);
-#endif
 }
 
 void sdio_claim_host_unlock_local(sdioh_info_t *sd) // terence 20140926: fix for claim host issue
 {
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 25))
 	if (sd)
 		mutex_unlock(&sd->claim_host_mutex);
-#endif
 }
 
 /* bcmsdh_sdmmc interrupt handler */
@@ -1711,12 +1690,10 @@ static void IRQHandler(struct sdio_func *func)
 	sd = sdio_get_drvdata(func);
 
 	ASSERT(sd != NULL);
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 25))
 	if (mutex_is_locked(&sd->claim_host_mutex)) {
 		printf("%s: muxtex is locked and return\n", __FUNCTION__);
 		return;
 	}
-#endif /* (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 25)) */
 
 	sdio_claim_host_lock_local(sd);
 	sdio_release_host(sd->func[0]);
@@ -1780,35 +1757,21 @@ static int sdio_sw_reset(sdioh_info_t *sd)
 	struct mmc_card *card = sd->func[0]->card;
 	int err = 0;
 
-#if defined(MMC_SW_RESET) && LINUX_VERSION_CODE >= KERNEL_VERSION(4, 18, 0)
+#if defined(MMC_SW_RESET)
 	/* MMC_SW_RESET */
 	printf("%s: call mmc_sw_reset\n", __FUNCTION__);
 	sdio_claim_host(sd->func[0]);
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 19, 0)
 	err = mmc_sw_reset(card);
-#else
-	err = mmc_sw_reset(card->host);
-#endif
 	sdio_release_host(sd->func[0]);
-#elif defined(MMC_HW_RESET) && LINUX_VERSION_CODE >= KERNEL_VERSION(4, 2, 0)
+#elif defined(MMC_HW_RESET)
 	/* MMC_HW_RESET */
 	printf("%s: call mmc_hw_reset\n", __FUNCTION__);
 	sdio_claim_host(sd->func[0]);
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 4, 0)
 	while (atomic_read(&card->sdio_funcs_probed) > 1) {
 		atomic_dec(&card->sdio_funcs_probed);
 	}
-#endif
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 18, 0)
 	err = mmc_hw_reset(card);
-#else
-	err = mmc_hw_reset(card->host);
-#endif
 	sdio_release_host(sd->func[0]);
-#elif defined(BUS_POWER_RESTORE) && \
-LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 32) && LINUX_VERSION_CODE < KERNEL_VERSION(4, 19, 0)
-	printf("%s: call mmc_power_restore_host\n", __FUNCTION__);
-	mmc_power_restore_host(card->host);
 #else
 	/* sdio_reset_comm */
 	err = sdio_reset_comm(card);
@@ -1945,14 +1908,6 @@ sdioh_stop(sdioh_info_t *sd)
 	else
 		sd_err(("%s Failed\n", __FUNCTION__));
 #if !defined(MMC_SW_RESET) && !defined(MMC_HW_RESET)
-#if defined(BUS_POWER_RESTORE) && \
-LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 32) && LINUX_VERSION_CODE < KERNEL_VERSION(4, 19, 0)
-	if (sd->func[0]) {
-		struct mmc_card *card = sd->func[0]->card;
-		printf("%s: call mmc_power_save_host\n", __FUNCTION__);
-		mmc_power_save_host(card->host);
-	}
-#endif
 #endif
 #if !defined(OOB_INTR_ONLY)
 	sdio_claim_host_unlock_local(sd);
@@ -2017,19 +1972,14 @@ sdmmc_set_timing(sdioh_info_t *sd, uint8 timing)
 uint
 sdmmc_get_clock_rate(sdioh_info_t *sd)
 {
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(3, 3, 0)) || (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 4, 0))
 	struct sdio_func *sdio_func = sd->func[0];
 	struct mmc_host *host = sdio_func->card->host;
 	return mmc_host_clk_rate(host);
-#else
-	return 0;
-#endif
 }
 
 void
 sdmmc_set_clock_rate(sdioh_info_t *sd, uint hz)
 {
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(3, 3, 0)) || (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 4, 0))
 	struct sdio_func *sdio_func = sd->func[0];
 	struct mmc_host *host = sdio_func->card->host;
 	struct mmc_ios *ios = &host->ios;
@@ -2049,9 +1999,6 @@ sdmmc_set_clock_rate(sdioh_info_t *sd, uint hz)
 	host->ops->set_ios(host, ios);
 	DHD_ERROR(("%s: After change: sd clock rate is %u\n", __FUNCTION__, ios->clock));
 	mmc_host_clk_release(host);
-#else
-	return;
-#endif
 }
 
 void

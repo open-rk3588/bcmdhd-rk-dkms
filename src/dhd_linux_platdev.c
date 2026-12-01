@@ -372,7 +372,6 @@ wifi_platform_get_country_code(wifi_adapter_info_t *adapter, char *ccode)
 #endif /* CUSTOM_COUNTRY_CODE */
 {
 	/* get_country_code was added after 2.6.39 */
-#if	(LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 39))
 	struct wifi_platform_data *plat_data;
 
 	if (!ccode || !adapter || !adapter->wifi_plat_data)
@@ -387,7 +386,6 @@ wifi_platform_get_country_code(wifi_adapter_info_t *adapter, char *ccode)
 		return plat_data->get_country_code(ccode);
 #endif /* CUSTOM_COUNTRY_CODE */
 	}
-#endif /* (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 39)) */
 
 	return NULL;
 }
@@ -501,21 +499,12 @@ static int wifi_plat_dev_drv_remove(struct platform_device *pdev)
 static int wifi_plat_dev_drv_suspend(struct platform_device *pdev, pm_message_t state)
 {
 	DHD_TRACE(("##> %s\n", __FUNCTION__));
-#if (LINUX_VERSION_CODE <= KERNEL_VERSION(2, 6, 39)) && defined(OOB_INTR_ONLY) && \
-	defined(BCMSDIO)
-	bcmsdh_oob_intr_set(0);
-#endif /* (OOB_INTR_ONLY) */
 	return 0;
 }
 
 static int wifi_plat_dev_drv_resume(struct platform_device *pdev)
 {
 	DHD_TRACE(("##> %s\n", __FUNCTION__));
-#if (LINUX_VERSION_CODE <= KERNEL_VERSION(2, 6, 39)) && defined(OOB_INTR_ONLY) && \
-	defined(BCMSDIO)
-	if (dhd_os_check_if_up(wl_cfg80211_get_dhdp()))
-		bcmsdh_oob_intr_set(1);
-#endif /* (OOB_INTR_ONLY) */
 	return 0;
 }
 
@@ -555,11 +544,7 @@ static struct platform_driver wifi_platform_dev_driver_legacy = {
 	}
 };
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0)
 static int wifi_platdev_match(struct device *dev, const void *data)
-#else
-static int wifi_platdev_match(struct device *dev, void *data)
-#endif /* LINUX_VER >= 5.3.0 */
 {
 	char *name = NULL;
 	const struct platform_device *pdev;

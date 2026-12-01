@@ -105,11 +105,7 @@ s32 wldev_ioctl(
 	ifr.ifr_data = (caddr_t)&ioc;
 
 	GETFS_AND_SETFS_TO_KERNEL_DS(fs);
-#if LINUX_VERSION_CODE < KERNEL_VERSION(2, 6, 31)
-	ret = dev->do_ioctl(dev, &ifr, SIOCDEVPRIVATE);
-#else
 	ret = dev->netdev_ops->ndo_do_ioctl(dev, &ifr, SIOCDEVPRIVATE);
-#endif /* LINUX_VERSION_CODE < KERNEL_VERSION(2, 6, 31) */
 	SETFS(fs);
 
 	ret = 0;

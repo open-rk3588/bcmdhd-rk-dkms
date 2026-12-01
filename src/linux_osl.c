@@ -33,18 +33,13 @@
 #endif /* __ARM_ARCH_7A__ && !DHD_USE_COHERENT_MEM_FOR_RING */
 
 #include <linux/random.h>
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 3, 0)
 #include <linux/sched/clock.h>
-#endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(6, 3, 0) */
 
 #include <osl.h>
 #include <bcmutils.h>
 #include <linux/delay.h>
 #include <linux/vmalloc.h>
 #include <pcicfg.h>
-#if (LINUX_VERSION_CODE <= KERNEL_VERSION(4, 8, 0))
-#include <asm-generic/pci-dma-compat.h>
-#endif
 
 #include <linux/fs.h>
 
@@ -751,11 +746,7 @@ osl_kvmalloc(osl_t *osh, uint size)
 		ASSERT(osh->magic == OS_HANDLE_MAGIC);
 
 	flags = CAN_SLEEP() ? GFP_KERNEL: GFP_ATOMIC;
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(4, 12, 0))
-	if ((addr = kmalloc(size, flags)) == NULL) {
-#else
 	if ((addr = kvmalloc(size, flags)) == NULL) {
-#endif /* LINUX_VERSION_CODE < KERNEL_VERSION(4, 12, 0) */
 		if (osh)
 			osh->failed++;
 		return (NULL);
@@ -801,11 +792,7 @@ osl_kvmfree(osl_t *osh, void *addr, uint size)
 
 		atomic_sub(size, &osh->cmn->malloced);
 	}
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(4, 12, 0))
-	kfree(addr);
-#else
 	kvfree(addr);
-#endif /* LINUX_VERSION_CODE < KERNEL_VERSION(4, 12, 0) */
 }
 
 uint
@@ -1504,11 +1491,9 @@ osl_sleep(uint ms)
 	ms *= htclkratio;
 #endif
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 36)
 	if (ms < 20)
 		usleep_range(ms*1000, ms*1000 + 1000);
 	else
-#endif
 		msleep(ms);
 }
 
@@ -1528,13 +1513,11 @@ osl_sysuptime_us(void)
 	return usec;
 }
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(3, 17, 0)
 uint64
 osl_sysuptime_ns(void)
 {
 	return ktime_get_real_ns();
 }
-#endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(3, 17, 0) */
 
 uint64
 osl_localtime_ns(void)
@@ -1547,11 +1530,7 @@ osl_localtime_ns(void)
 	 * GPL-incompatible module (NIC builds wl.ko)
 	 * cannnot use the GPL-only symbol.
 	 */
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 36)
 	ts_nsec = local_clock();
-#else
-	ts_nsec = cpu_clock(smp_processor_id());
-#endif
 #endif /* BCMDONGLEHOST */
 	return ts_nsec;
 }
@@ -1568,11 +1547,7 @@ osl_get_localtime(uint64 *sec, uint64 *usec)
 	 * GPL-incompatible module (NIC builds wl.ko) can
 	 * not use the GPL-only symbol.
 	 */
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 36)
 	ts_nsec = local_clock();
-#else
-	ts_nsec = cpu_clock(smp_processor_id());
-#endif
 	rem_nsec = do_div(ts_nsec, NSEC_PER_SEC);
 #endif /* BCMDONGLEHOST */
 	*sec = (uint64)ts_nsec;
@@ -1900,14 +1875,12 @@ osl_rand(void)
 
 /* Linux Kernel: File Operations: end */
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 15, 0)
 void
 timer_cb_compat(struct timer_list *tl)
 {
 	timer_list_compat_t *t = container_of(tl, timer_list_compat_t, timer);
 	t->callback((ulong)t->arg);
 }
-#endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(4, 15, 0) */
 
 /* timer apis */
 /* Note: All timer api's are thread unsafe and should be protected with locks by caller */
@@ -2000,11 +1973,7 @@ osl_timer_del(osl_t *osh, osl_timer_t *t)
 	if (t->set) {
 		t->set = FALSE;
 		if (t->timer) {
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 15, 0)
 			timer_delete(t->timer);
-#else
-			del_timer(t->timer);
-#endif
 			MFREE(NULL, t->timer, sizeof(timer_list_compat_t));
 		}
 #ifdef BCMDBG
@@ -2017,7 +1986,6 @@ osl_timer_del(osl_t *osh, osl_timer_t *t)
 	return (TRUE);
 }
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 14, 0))
 int
 kernel_read_compat(struct file *file, loff_t offset, char *addr, unsigned long count)
 {
@@ -2027,7 +1995,6 @@ kernel_read_compat(struct file *file, loff_t offset, char *addr, unsigned long c
 	return 0;
 #endif /* DHD_SUPPORT_VFS_CALL */
 }
-#endif /* (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 14, 0)) */
 
 /* Linux specific multipurpose spinlock API */
 void *
@@ -2250,27 +2217,11 @@ osl_update_pcie_win(osl_t *osh, volatile void *reg_addr)
 void
 osl_do_gettimeofday(struct osl_timespec *ts)
 {
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 6, 0)
 	struct timespec64 curtime;
-#elif LINUX_VERSION_CODE >= KERNEL_VERSION(5, 0, 0)
-	struct timespec curtime;
-#else
-	struct timeval curtime;
-#endif
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 6, 0)
 	ktime_get_real_ts64(&curtime);
 	ts->tv_nsec = curtime.tv_nsec;
 	ts->tv_usec	= curtime.tv_nsec / 1000;
-#elif LINUX_VERSION_CODE >= KERNEL_VERSION(5, 0, 0)
-	getnstimeofday(&curtime);
-	ts->tv_nsec = curtime.tv_nsec;
-	ts->tv_usec = curtime.tv_nsec / 1000;
-#else
-	do_gettimeofday(&curtime);
-	ts->tv_usec = curtime.tv_usec;
-	ts->tv_nsec = curtime.tv_usec * 1000;
-#endif
 	ts->tv_sec = curtime.tv_sec;
 }
 
@@ -2287,25 +2238,13 @@ osl_do_gettimediff(struct osl_timespec *cur_ts, struct osl_timespec *old_ts)
 	return total_diff_us;
 }
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 39)
 void
 osl_get_monotonic_boottime(struct osl_timespec *ts)
 {
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 6, 0)
 	struct timespec64 curtime;
-#else
-	struct timespec curtime;
-#endif
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 6, 0)
 	curtime = ktime_to_timespec64(ktime_get_boottime());
-#elif LINUX_VERSION_CODE >= KERNEL_VERSION(4, 20, 0)
-	curtime = ktime_to_timespec(ktime_get_boottime());
-#else
-	get_monotonic_boottime(&curtime);
-#endif
 	ts->tv_sec = curtime.tv_sec;
 	ts->tv_nsec = curtime.tv_nsec;
 	ts->tv_usec = curtime.tv_nsec / 1000;
 }
-#endif

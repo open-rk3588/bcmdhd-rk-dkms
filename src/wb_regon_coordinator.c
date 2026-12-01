@@ -47,9 +47,6 @@
 #define FALSE (0)
 #endif
 
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(4, 16, 0))
-typedef unsigned int __poll_t;
-#endif
 
 /*
  * 4 byte message to sync with BT stack.

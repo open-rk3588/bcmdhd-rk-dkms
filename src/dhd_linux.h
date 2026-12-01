@@ -163,18 +163,10 @@ struct wk_trace_record {
 	struct hlist_node wklock_node;  /* hash node */
 };
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 7, 0))
 #define HASH_ADD(hashtable, node, key) \
 	do { \
 		hash_add(hashtable, node, key); \
 	} while (0);
-#else
-#define HASH_ADD(hashtable, node, key) \
-	do { \
-		int index = hash_long(key, ilog2(ARRAY_SIZE(hashtable))); \
-		hlist_add_head(node, &hashtable[index]); \
-	} while (0);
-#endif /* KERNEL_VER < KERNEL_VERSION(3, 7, 0) */
 
 #define STORE_WKLOCK_RECORD(wklock_type) \
 	do { \
@@ -219,14 +211,14 @@ struct wk_trace_record {
 /* enable HOSTIP cache update from the host side when an eth0:N is up */
 #define AOE_IP_ALIAS_SUPPORT 1
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 19, 0) && defined(DHD_TCP_LIMIT_OUTPUT)
+#if defined(DHD_TCP_LIMIT_OUTPUT)
 #ifndef DHD_TCP_LIMIT_OUTPUT_BYTES
 #define DHD_TCP_LIMIT_OUTPUT_BYTES (4 * 1024 * 1024)
 #endif /* DHD_TCP_LIMIT_OUTPUT_BYTES */
 #ifndef TCP_DEFAULT_LIMIT_OUTPUT
 #define TCP_DEFAULT_LIMIT_OUTPUT (256 * 1024)
 #endif /* TSQ_DEFAULT_LIMIT_OUTPUT */
-#endif /* LINUX_VERSION_CODE > 4.19.0 && DHD_TCP_LIMIT_OUTPUT */
+#endif
 
 #define DHD_MEMDUMP_TYPE_STR_LEN 32
 #define DHD_MEMDUMP_PATH_STR_LEN 128

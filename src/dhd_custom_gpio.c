@@ -116,7 +116,7 @@ dhd_custom_get_mac_address(void *adapter, unsigned char *buf)
 		return -EINVAL;
 
 	/* Customer access to MAC address stored outside of DHD driver */
-#if defined(BOARD_HIKEY) && (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 35))
+#if defined(BOARD_HIKEY)
 	ret = wifi_platform_get_mac_addr(adapter, buf);
 #endif
 
@@ -441,7 +441,7 @@ get_customized_country_code(void *adapter, char *country_iso_code, wl_country_t 
 #endif /* CUSTOM_COUNTRY_CODE */
 {
 #if defined(OEM_ANDROID)
-#if (defined(CUSTOMER_HW) || defined(CUSTOMER_HW2)) && (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 39))
+#if defined(CUSTOMER_HW) || defined(CUSTOMER_HW2)
 
 	struct cntry_locales_custom *cloc_ptr;
 
@@ -483,8 +483,6 @@ get_customized_country_code(void *adapter, char *country_iso_code, wl_country_t 
 	cspec->rev = translate_custom_table[0].custom_locale_rev;
 #endif /* EXMAPLE_TABLE */
 	return;
-#endif /* (defined(CUSTOMER_HW2) || defined(BOARD_HIKEY)) &&
-	* (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 36))
-	*/
+#endif
 #endif /* OEM_ANDROID */
 }

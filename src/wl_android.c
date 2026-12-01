@@ -491,9 +491,6 @@ static struct nla_policy wl_genl_policy[BCM_GENL_ATTR_MAX + 1] = {
 #define WL_GENL_VER 1
 /* family definition */
 static struct genl_family wl_genl_family = {
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(3, 13, 0))
-	.id = GENL_ID_GENERATE,    /* Genetlink would generate the ID */
-#endif /* (LINUX_VERSION_CODE < KERNEL_VERSION(3, 13, 0) */
 	.hdrsize = 0,
 	.name = "bcm-genl",        /* Netlink I/F for Android */
 	.version = WL_GENL_VER,     /* Version Number */
@@ -501,7 +498,6 @@ static struct genl_family wl_genl_family = {
 };
 
 /* commands: mapping between the command enumeration and the actual function */
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 13, 0))
 struct genl_ops wl_genl_ops[] = {
 	{
 	.cmd = BCM_GENL_CMD_MSG,
@@ -511,27 +507,7 @@ struct genl_ops wl_genl_ops[] = {
 	.dumpit = NULL,
 	},
 };
-#else
-struct genl_ops wl_genl_ops = {
-	.cmd = BCM_GENL_CMD_MSG,
-	.flags = 0,
-	.policy = wl_genl_policy,
-	.doit = wl_genl_handle_msg,
-	.dumpit = NULL,
 
-};
-#endif /* (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 13, 0) */
-
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(3, 13, 0))
-static struct genl_multicast_group wl_genl_mcast = {
-	.id = GENL_ID_GENERATE,    /* Genetlink would generate the ID */
-	.name = "bcm-genl-mcast",
-};
-#elif (LINUX_VERSION_CODE < KERNEL_VERSION(4, 10, 0))
-static struct genl_multicast_group wl_genl_mcast[] = {
-	 { .name = "bcm-genl-mcast", },
-};
-#endif /* LINUX_VERSION_CODE < KERNEL_VERSION(3, 13, 0) */
 #endif /* WL_GENL */
 
 #ifdef SUPPORT_LQCM
@@ -4340,25 +4316,16 @@ static void wl_netlink_recv(struct sk_buff *skb)
 
 static int wl_netlink_init(void)
 {
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 6, 0))
 	struct netlink_kernel_cfg cfg = {
 		.input	= wl_netlink_recv,
 	};
-#endif
 
 	if (nl_sk != NULL) {
 		WL_ERR(("nl_sk already exist\n"));
 		return BCME_ERROR;
 	}
 
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(3, 6, 0))
-	nl_sk = netlink_kernel_create(&init_net, NETLINK_OXYGEN,
-		0, wl_netlink_recv, NULL, THIS_MODULE);
-#elif (LINUX_VERSION_CODE < KERNEL_VERSION(3, 7, 0))
-	nl_sk = netlink_kernel_create(&init_net, NETLINK_OXYGEN, THIS_MODULE, &cfg);
-#else
 	nl_sk = netlink_kernel_create(&init_net, NETLINK_OXYGEN, &cfg);
-#endif
 
 	if (nl_sk == NULL) {
 		WL_ERR(("nl_sk is not ready\n"));
@@ -6085,11 +6052,7 @@ int wl_android_priv_cmd(struct net_device *net, struct ifreq *ifr)
 	}
 
 #ifdef CONFIG_COMPAT
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 6, 0))
 	if (in_compat_syscall())
-#else
-	if (is_compat_task())
-#endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(4, 6, 0) */
 	{
 		compat_android_wifi_priv_cmd compat_priv_cmd;
 		if (copy_from_user(&compat_priv_cmd, ifr->ifr_data,
@@ -8901,31 +8864,9 @@ static int wl_genl_init(void)
 
 	WL_DBG(("GEN Netlink Init\n\n"));
 
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(3, 13, 0))
-	/* register new family */
 	ret = genl_register_family(&wl_genl_family);
-	if (ret != 0)
-		goto failure;
-
-	/* register functions (commands) of the new family */
-	ret = genl_register_ops(&wl_genl_family, &wl_genl_ops);
-	if (ret != 0) {
-		WL_ERR(("register ops failed: %i\n", ret));
-		genl_unregister_family(&wl_genl_family);
-		goto failure;
-	}
-
-	ret = genl_register_mc_group(&wl_genl_family, &wl_genl_mcast);
-#elif (LINUX_VERSION_CODE < KERNEL_VERSION(4, 10, 0))
-	ret = genl_register_family_with_ops_groups(&wl_genl_family, wl_genl_ops, wl_genl_mcast);
-#else
-	ret = genl_register_family(&wl_genl_family);
-#endif /* LINUX_VERSION_CODE < KERNEL_VERSION(3, 13, 0) */
 	if (ret != 0) {
 		WL_ERR(("register mc_group failed: %i\n", ret));
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(3, 13, 0))
-		genl_unregister_ops(&wl_genl_family, &wl_genl_ops);
-#endif
 		genl_unregister_family(&wl_genl_family);
 		goto failure;
 	}
@@ -8941,10 +8882,6 @@ failure:
 static int wl_genl_deinit(void)
 {
 
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(3, 13, 0))
-	if (genl_unregister_ops(&wl_genl_family, &wl_genl_ops) < 0)
-		WL_ERR(("Unregister wl_genl_ops failed\n"));
-#endif
 	if (genl_unregister_family(&wl_genl_family) < 0)
 		WL_ERR(("Unregister wl_genl_ops failed\n"));
 
@@ -9074,11 +9011,7 @@ wl_genl_send_msg(
 		genlmsg_end(skb, msg);
 		/* NETLINK_CB(skb).dst_group = 1; */
 
-#if LINUX_VERSION_CODE < KERNEL_VERSION(3, 13, 0)
-		if ((err = genlmsg_multicast(skb, 0, wl_genl_mcast.id, GFP_ATOMIC)) < 0)
-#else
 		if ((err = genlmsg_multicast(&wl_genl_family, skb, 0, 0, GFP_ATOMIC)) < 0)
-#endif
 			WL_ERR(("genlmsg_multicast for attr(%d) failed. Error:%d \n",
 				attr_type, err));
 		else
@@ -9131,13 +9064,13 @@ wl_genl_handle_msg(
 		return -EINVAL;
 	} else {
 		/* Handle the data */
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(3, 7, 0)) || defined(WL_COMPAT_WIRELESS)
+#if defined(WL_COMPAT_WIRELESS)
 		WL_DBG(("%s: Data received from pid (%d) \n", __func__,
 			info->snd_pid));
 #else
 		WL_DBG(("%s: Data received from pid (%d) \n", __func__,
 			info->snd_portid));
-#endif /* (LINUX_VERSION < VERSION(3, 7, 0) || WL_COMPAT_WIRELESS */
+#endif
 	}
 
 	return 0;

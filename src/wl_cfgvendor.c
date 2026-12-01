@@ -175,7 +175,6 @@ wl_get_kernel_timestamp(void)
 	return buf;
 }
 
-#if (LINUX_VERSION_CODE > KERNEL_VERSION(3, 13, 0)) || defined(WL_VENDOR_EXT_SUPPORT)
 #if defined(WL_SUPP_EVENT)
 int
 wl_cfgvendor_send_supp_eventstring(const char *func_name, const char *fmt, ...)
@@ -332,12 +331,7 @@ int wl_cfgvendor_send_async_event(struct wiphy *wiphy,
 	kflags = in_atomic() ? GFP_ATOMIC : GFP_KERNEL;
 
 	/* Alloc the SKB for vendor_event */
-#if (defined(CONFIG_ARCH_MSM) && defined(SUPPORT_WDEV_CFG80211_VENDOR_EVENT_ALLOC)) || \
-	LINUX_VERSION_CODE >= KERNEL_VERSION(4, 1, 0)
 	skb = cfg80211_vendor_event_alloc(wiphy, ndev_to_wdev(dev), len, event_id, kflags);
-#else
-	skb = cfg80211_vendor_event_alloc(wiphy, len, event_id, kflags);
-#endif /* (defined(CONFIG_ARCH_MSM) && defined(SUPPORT_WDEV_CFG80211_VENDOR_EVENT_ALLOC)) || */
 		/* LINUX_VERSION_CODE >= KERNEL_VERSION(4, 1, 0) */
 	if (!skb) {
 		WL_ERR(("skb alloc failed"));
@@ -576,13 +570,8 @@ wl_cfgvendor_send_hotlist_event(struct wiphy *wiphy,
 		kflags = in_atomic() ? GFP_ATOMIC : GFP_KERNEL;
 
 		/* Alloc the SKB for vendor_event */
-#if (defined(CONFIG_ARCH_MSM) && defined(SUPPORT_WDEV_CFG80211_VENDOR_EVENT_ALLOC)) || \
-	LINUX_VERSION_CODE >= KERNEL_VERSION(4, 1, 0)
 		skb = cfg80211_vendor_event_alloc(wiphy, ndev_to_wdev(dev),
 		malloc_len, event, kflags);
-#else
-		skb = cfg80211_vendor_event_alloc(wiphy, malloc_len, event, kflags);
-#endif /* (defined(CONFIG_ARCH_MSM) && defined(SUPPORT_WDEV_CFG80211_VENDOR_EVENT_ALLOC)) || */
 		/* LINUX_VERSION_CODE >= KERNEL_VERSION(4, 1, 0) */
 		if (!skb) {
 			WL_ERR(("skb alloc failed"));
@@ -1948,13 +1937,8 @@ wl_cfgvendor_rtt_evt(void *ctx, void *rtt_data)
 
 	kflags = in_atomic() ? GFP_ATOMIC : GFP_KERNEL;
 	if (list_empty(rtt_cache_list)) {
-#if (defined(CONFIG_ARCH_MSM) && defined(SUPPORT_WDEV_CFG80211_VENDOR_EVENT_ALLOC)) || \
-	LINUX_VERSION_CODE >= KERNEL_VERSION(4, 1, 0)
 		skb = cfg80211_vendor_event_alloc(wiphy, NULL, 100,
 			GOOGLE_RTT_COMPLETE_EVENT, kflags);
-#else
-		skb = cfg80211_vendor_event_alloc(wiphy, 100, GOOGLE_RTT_COMPLETE_EVENT, kflags);
-#endif /* (defined(CONFIG_ARCH_MSM) && defined(SUPPORT_WDEV_CFG80211_VENDOR_EVENT_ALLOC)) || */
 		/* LINUX_VERSION_CODE >= KERNEL_VERSION(4, 1, 0) */
 		if (!skb) {
 			WL_ERR(("skb alloc failed"));
@@ -1972,14 +1956,8 @@ wl_cfgvendor_rtt_evt(void *ctx, void *rtt_data)
 	GCC_DIAGNOSTIC_PUSH_SUPPRESS_CAST();
 	list_for_each_entry(rtt_header, rtt_cache_list, list) {
 		/* Alloc the SKB for vendor_event */
-#if (defined(CONFIG_ARCH_MSM) && defined(SUPPORT_WDEV_CFG80211_VENDOR_EVENT_ALLOC)) || \
-	LINUX_VERSION_CODE >= KERNEL_VERSION(4, 1, 0)
 		skb = cfg80211_vendor_event_alloc(wiphy, NULL, rtt_header->result_tot_len + 100,
 			GOOGLE_RTT_COMPLETE_EVENT, kflags);
-#else
-		skb = cfg80211_vendor_event_alloc(wiphy, rtt_header->result_tot_len + 100,
-			GOOGLE_RTT_COMPLETE_EVENT, kflags);
-#endif /* (defined(CONFIG_ARCH_MSM) && defined(SUPPORT_WDEV_CFG80211_VENDOR_EVENT_ALLOC)) || */
 		/* LINUX_VERSION_CODE >= KERNEL_VERSION(4, 1, 0) */
 		if (!skb) {
 			WL_ERR(("skb alloc failed"));
@@ -6214,13 +6192,8 @@ wl_cfgvendor_send_as_rtt_legacy_event(struct wiphy *wiphy, struct net_device *de
 	report->status = (rtt_reason_t)status;
 	report->type   = RTT_TWO_WAY;
 
-#if (defined(CONFIG_ARCH_MSM) && defined(SUPPORT_WDEV_CFG80211_VENDOR_EVENT_ALLOC)) || \
-	LINUX_VERSION_CODE >= KERNEL_VERSION(4, 1, 0)
 	msg = cfg80211_vendor_event_alloc(wiphy, NULL, 100,
 			GOOGLE_RTT_COMPLETE_EVENT, kflags);
-#else
-	msg = cfg80211_vendor_event_alloc(wiphy, 100, GOOGLE_RTT_COMPLETE_EVENT, kflags);
-#endif /* (defined(CONFIG_ARCH_MSM) && defined(SUPPORT_WDEV_CFG80211_VENDOR_EVENT_ALLOC)) || */
 	/* LINUX_VERSION_CODE >= KERNEL_VERSION(4, 1, 0) */
 	if (!msg) {
 		WL_ERR(("%s: fail to allocate skb for vendor event\n", __FUNCTION__));
@@ -7780,11 +7753,7 @@ wl_cfgvendor_get_radio_stats(struct bcm_cfg80211 *cfg, struct net_device *ndev,
 	int i = 0;
 
 #ifdef CONFIG_COMPAT
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 6, 0))
 	if (in_compat_syscall())
-#else
-	if (is_compat_task())
-#endif /* LINUX_VER >= 4.6 */
 		return wl_cfgvendor_get_radio_stats_compat(cfg, ndev, chan_stats, num_channels, output, total_len);
 #endif /* CONFIG_COMPAT */
 
@@ -8592,11 +8561,7 @@ wl_cfgvendor_get_buf_data(const struct nlattr *iter, struct buf_data *buf)
 {
 	int ret = BCME_OK;
 #ifdef CONFIG_COMPAT
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 6, 0))
 	if (in_compat_syscall())
-#else
-	if (is_compat_task())
-#endif /* LINUX_VER >= 4.6 */
 	{
 		struct compat_buf_data *compat_buf = (struct compat_buf_data *)nla_data(iter);
 
@@ -8994,11 +8959,7 @@ wl_cfgvendor_dbg_get_mem_dump(struct wiphy *wiphy,
 			goto free_mem;
 		}
 #ifdef CONFIG_COMPAT
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 6, 0))
 		if (in_compat_syscall())
-#else
-		if (is_compat_task())
-#endif /* LINUX_VER >= 4.6 */
 		{
 			void * usr_ptr =  compat_ptr((uintptr_t) user_buf);
 			ret = copy_to_user(usr_ptr, mem_buf, buf_len);
@@ -9306,14 +9267,8 @@ static void wl_cfgvendor_dbg_ring_send_evt(void *ctx,
 		return;
 	}
 	/* Alloc the SKB for vendor_event */
-#if (defined(CONFIG_ARCH_MSM) && defined(SUPPORT_WDEV_CFG80211_VENDOR_EVENT_ALLOC)) || \
-	LINUX_VERSION_CODE >= KERNEL_VERSION(4, 1, 0)
 	skb = cfg80211_vendor_event_alloc(wiphy, NULL, len + CFG80211_VENDOR_EVT_SKB_SZ,
 			GOOGLE_DEBUG_RING_EVENT, kflags);
-#else
-	skb = cfg80211_vendor_event_alloc(wiphy, len + CFG80211_VENDOR_EVT_SKB_SZ,
-			GOOGLE_DEBUG_RING_EVENT, kflags);
-#endif /* (defined(CONFIG_ARCH_MSM) && defined(SUPPORT_WDEV_CFG80211_VENDOR_EVENT_ALLOC)) || */
 		/* LINUX_VERSION_CODE >= KERNEL_VERSION(4, 1, 0) */
 	if (!skb) {
 		WL_CONS_ONLY(("skb alloc failed id:%d\n", ring_id));
@@ -9824,14 +9779,8 @@ static void wl_cfgvendor_dbg_send_file_dump_evt(void *ctx, const void *data,
 	kflags = in_atomic() ? GFP_ATOMIC : GFP_KERNEL;
 	wiphy = ndev->ieee80211_ptr->wiphy;
 	/* Alloc the SKB for vendor_event */
-#if (defined(CONFIG_ARCH_MSM) && defined(SUPPORT_WDEV_CFG80211_VENDOR_EVENT_ALLOC)) || \
-	LINUX_VERSION_CODE >= KERNEL_VERSION(4, 1, 0)
 	skb = cfg80211_vendor_event_alloc(wiphy, NULL, len + CFG80211_VENDOR_EVT_SKB_SZ,
 			GOOGLE_FILE_DUMP_EVENT, kflags);
-#else
-	skb = cfg80211_vendor_event_alloc(wiphy, len + CFG80211_VENDOR_EVT_SKB_SZ,
-			GOOGLE_FILE_DUMP_EVENT, kflags);
-#endif /* (defined(CONFIG_ARCH_MSM) && defined(SUPPORT_WDEV_CFG80211_VENDOR_EVENT_ALLOC)) || */
 		/* LINUX_VERSION_CODE >= KERNEL_VERSION(4, 1, 0) */
 	if (!skb) {
 		WL_ERR(("skb alloc failed"));
@@ -10184,14 +10133,12 @@ static int wl_cfgvendor_stop_mkeep_alive(struct wiphy *wiphy, struct wireless_de
 #endif /* KEEP_ALIVE */
 
 #if defined(APF)
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 const struct nla_policy apf_atrribute_policy[APF_ATTRIBUTE_MAX] = {
 	[APF_ATTRIBUTE_VERSION] = { .type = NLA_U32 },
 	[APF_ATTRIBUTE_MAX_LEN] = { .type = NLA_U32 },
 	[APF_ATTRIBUTE_PROGRAM] = { .type = NLA_BINARY },
 	[APF_ATTRIBUTE_PROGRAM_LEN] = { .type = NLA_U32 },
 };
-#endif /* LINUX_VERSION >= 5.3 */
 
 static int
 wl_cfgvendor_apf_get_capabilities(struct wiphy *wiphy,
@@ -10490,7 +10437,7 @@ exit:
 }
 #endif /* NDO_CONFIG_SUPPORT */
 
-#if !defined(BCMSUP_4WAY_HANDSHAKE) || (LINUX_VERSION_CODE < KERNEL_VERSION(4, 13, 0))
+#if !defined(BCMSUP_4WAY_HANDSHAKE)
 static int wl_cfgvendor_set_pmk(struct wiphy *wiphy,
 	struct wireless_dev *wdev, const void *data, int len)
 {
@@ -10531,7 +10478,7 @@ static int wl_cfgvendor_set_pmk(struct wiphy *wiphy,
 exit:
 	return ret;
 }
-#endif /* !BCMSUP_4WAY_HANDSHAKE || LINUX_VERSION_CODE < KERNEL_VERSION(4, 13, 0) */
+#endif
 
 static int wl_cfgvendor_get_driver_feature(struct wiphy *wiphy,
 	struct wireless_dev *wdev, const void  *data, int len)
@@ -10547,12 +10494,6 @@ static int wl_cfgvendor_get_driver_feature(struct wiphy *wiphy,
 
 	BCM_REFERENCE(dhd_pub);
 
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(4, 13, 0))
-	if (FW_SUPPORTED(dhd_pub, idsup)) {
-		ret = wl_features_set(supported, sizeof(supported),
-				BRCM_WLAN_VENDOR_FEATURE_KEY_MGMT_OFFLOAD);
-	}
-#endif /* LINUX_VERSION_CODE < KERNEL_VERSION(4, 13, 0) */
 
 	/* Alloc the SKB for vendor_event */
 	skb = cfg80211_vendor_cmd_alloc_reply_skb(wiphy, mem_needed);
@@ -12016,9 +11957,7 @@ wl_cfgvendor_notify_twt_event(struct bcm_cfg80211 *cfg,
 		goto fail;
 	}
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 14, 0))
 	cfg80211_vendor_event(skb, kflags);
-#endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(3, 14, 0) */
 	WL_INFORM(("Successfully sent TWT vendor event type %d\n", twt_event->event_type));
 	return BCME_OK;
 
@@ -12403,11 +12342,9 @@ exit:
 	return ret;
 }
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 const struct nla_policy wifi_radio_combo_attr_policy[ANDR_WIFI_ATTRIBUTE_RADIO_COMBO_MAX] = {
 	[ANDR_WIFI_ATTRIBUTE_RADIO_COMBO_MATRIX] = { .type = NLA_BINARY },
 };
-#endif /* LINUX_VERSION >= 5.3 */
 
 wifi_radio_configuration radio6_2x2[] = {{WLAN_MAC_6_0_BAND, WIFI_ANTENNA_2X2}};
 wifi_radio_configuration radio5_2x2[] = {{WLAN_MAC_5_0_BAND, WIFI_ANTENNA_2X2}};
@@ -12519,7 +12456,6 @@ fail:
 	return err;
 }
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 const struct nla_policy andr_wifi_attr_policy[ANDR_WIFI_ATTRIBUTE_MAX] = {
 	[ANDR_WIFI_ATTRIBUTE_NUM_FEATURE_SET] = { .type = NLA_U32 },
 	[ANDR_WIFI_ATTRIBUTE_FEATURE_SET] = { .type = NLA_U32 },
@@ -12933,7 +12869,6 @@ const struct nla_policy andr_twt_attr_policy[ANDR_TWT_ATTR_MAX] = {
 };
 #endif /* !WL_TWT && WL_TWT_HAL_IF */
 
-#endif /* LINUX_VERSION >= 5.3 */
 
 static struct wiphy_vendor_command wl_vendor_cmds [] = {
 	{
@@ -12943,10 +12878,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_priv_string_handler,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = brcm_drv_attr_policy,
 		.maxattr = BRCM_ATTR_DRIVER_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 #ifdef BCM_PRIV_CMD_SUPPORT
 	{
@@ -12956,10 +12889,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_priv_bcm_handler,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = brcm_drv_attr_policy,
 		.maxattr = BRCM_ATTR_DRIVER_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 #endif /* BCM_PRIV_CMD_SUPPORT */
 #if defined(WL_SAE)
@@ -12979,10 +12910,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_connect_params_handler,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = brcm_drv_attr_policy,
 		.maxattr = BRCM_ATTR_DRIVER_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 	{
 		{
@@ -12991,10 +12920,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_start_ap_params_handler,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = brcm_drv_attr_policy,
 		.maxattr = BRCM_ATTR_DRIVER_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 	{
 		{
@@ -13003,10 +12930,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_set_td_policy,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = brcm_drv_attr_policy,
 		.maxattr = BRCM_ATTR_DRIVER_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 #ifdef GSCAN_SUPPORT
 	{
@@ -13074,10 +12999,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_gscan_get_channel_list,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = gscan_attr_policy,
 		.maxattr = GSCAN_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 #endif /* GSCAN_SUPPORT || DHD_GET_VALID_CHANNELS */
 #ifdef RTT_SUPPORT
@@ -13088,10 +13011,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_rtt_set_config,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = rtt_attr_policy,
 		.maxattr = RTT_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 	{
 		{
@@ -13100,10 +13021,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_rtt_cancel_config,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = rtt_attr_policy,
 		.maxattr = RTT_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 	{
 		{
@@ -13112,10 +13031,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_rtt_get_capability,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = rtt_attr_policy,
 		.maxattr = RTT_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 	{
 		{
@@ -13124,10 +13041,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_rtt_get_responder_info,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = rtt_attr_policy,
 		.maxattr = RTT_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 	{
 		{
@@ -13136,10 +13051,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_rtt_set_responder,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = rtt_attr_policy,
 		.maxattr = RTT_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 	{
 		{
@@ -13148,10 +13061,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_rtt_cancel_responder,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = rtt_attr_policy,
 		.maxattr = RTT_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 #endif /* RTT_SUPPORT */
 	{
@@ -13161,10 +13072,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_get_feature_set,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = andr_wifi_attr_policy,
 		.maxattr = ANDR_WIFI_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 	{
 		{
@@ -13173,10 +13082,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_get_feature_set_matrix,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = andr_wifi_attr_policy,
 		.maxattr = ANDR_WIFI_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 	{
 		{
@@ -13185,10 +13092,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_set_rand_mac_oui,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = andr_wifi_attr_policy,
 		.maxattr = ANDR_WIFI_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 #ifdef CUSTOM_FORCE_NODFS_FLAG
 	{
@@ -13198,10 +13103,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_set_nodfs_flag,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = andr_wifi_attr_policy,
 		.maxattr = ANDR_WIFI_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 
 	},
 #endif /* CUSTOM_FORCE_NODFS_FLAG */
@@ -13212,10 +13115,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_set_country,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = andr_wifi_attr_policy,
 		.maxattr = ANDR_WIFI_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 #ifdef LINKSTAT_SUPPORT
 	{
@@ -13274,10 +13175,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_set_ssid_whitelist,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = gscan_attr_policy,
 		.maxattr = GSCAN_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 
 	},
 	{
@@ -13287,10 +13186,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_set_bssid_blacklist,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = gscan_attr_policy,
 		.maxattr = GSCAN_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 #endif /* GSCAN_SUPPORT || ROAMEXP_SUPPORT */
 #ifdef ROAMEXP_SUPPORT
@@ -13301,10 +13198,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_set_fw_roaming_state,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = gscan_attr_policy,
 		.maxattr = GSCAN_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 	{
 		{
@@ -13322,10 +13217,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_dbg_get_version,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = andr_dbg_policy,
 		.maxattr = DEBUG_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 #ifdef DHD_LOG_DUMP
 	{
@@ -13335,10 +13228,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_dbg_file_dump,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = dump_buf_policy,
 		.maxattr = DUMP_BUF_ATTR_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 #endif /* DHD_LOG_DUMP */
 
@@ -13358,10 +13249,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_dbg_get_mem_dump,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = andr_dbg_policy,
 		.maxattr = DEBUG_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 	{
 		{
@@ -13370,10 +13259,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_dbg_start_logging,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = andr_dbg_policy,
 		.maxattr = DEBUG_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 	{
 		{
@@ -13390,10 +13277,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_dbg_get_ring_status,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = andr_dbg_policy,
 		.maxattr = DEBUG_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 	{
 		{
@@ -13402,10 +13287,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_dbg_get_ring_data,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = andr_dbg_policy,
 		.maxattr = DEBUG_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 
 	},
 #ifdef DHD_HAL_RING_DUMP
@@ -13416,10 +13299,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_dbg_get_buf_ring_map,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = andr_dbg_policy,
 		.maxattr = DEBUG_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 #endif /* DHD_HAL_RING_DUMP */
 #endif /* DEBUGABILITY */
@@ -13447,10 +13328,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_dbg_get_tx_pkt_fates,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = andr_dbg_policy,
 		.maxattr = DEBUG_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 	{
 		{
@@ -13459,10 +13338,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_dbg_get_rx_pkt_fates,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = andr_dbg_policy,
 		.maxattr = DEBUG_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 #endif /* DBG_PKT_MON */
 #ifdef KEEP_ALIVE
@@ -13473,10 +13350,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_start_mkeep_alive,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = mkeep_alive_attr_policy,
 		.maxattr = MKEEP_ALIVE_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 	{
 		{
@@ -13485,10 +13360,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_stop_mkeep_alive,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = mkeep_alive_attr_policy,
 		.maxattr = MKEEP_ALIVE_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 #endif /* KEEP_ALIVE */
 #ifdef WL_NAN
@@ -13499,10 +13372,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_nan_start_handler,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = nan_attr_policy,
 		.maxattr = NAN_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 	{
 		{
@@ -13511,10 +13382,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_nan_stop_handler,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = nan_attr_policy,
 		.maxattr = NAN_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 	{
 		{
@@ -13523,10 +13392,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_nan_config_handler,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = nan_attr_policy,
 		.maxattr = NAN_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 	{
 		{
@@ -13535,10 +13402,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_nan_req_publish,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = nan_attr_policy,
 		.maxattr = NAN_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 	{
 		{
@@ -13547,10 +13412,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_nan_req_subscribe,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = nan_attr_policy,
 		.maxattr = NAN_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 	{
 		{
@@ -13559,10 +13422,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_nan_cancel_publish,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = nan_attr_policy,
 		.maxattr = NAN_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 	{
 		{
@@ -13571,10 +13432,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_nan_cancel_subscribe,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = nan_attr_policy,
 		.maxattr = NAN_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 	{
 		{
@@ -13583,10 +13442,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_nan_transmit,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = nan_attr_policy,
 		.maxattr = NAN_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 	{
 		{
@@ -13604,10 +13461,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_nan_data_path_iface_create,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = nan_attr_policy,
 		.maxattr = NAN_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 	{
 		{
@@ -13616,10 +13471,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_nan_data_path_iface_delete,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = nan_attr_policy,
 		.maxattr = NAN_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 	{
 		{
@@ -13628,10 +13481,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_nan_data_path_request,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = nan_attr_policy,
 		.maxattr = NAN_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 	{
 		{
@@ -13640,10 +13491,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_nan_data_path_response,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = nan_attr_policy,
 		.maxattr = NAN_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 	{
 		{
@@ -13652,10 +13501,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_nan_data_path_end,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = nan_attr_policy,
 		.maxattr = NAN_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 #ifdef WL_NAN_DISC_CACHE
 	{
@@ -13665,10 +13512,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_nan_data_path_sec_info,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = nan_attr_policy,
 		.maxattr = NAN_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 #endif /* WL_NAN_DISC_CACHE */
 	{
@@ -13686,10 +13531,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_nan_enable_merge,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = nan_attr_policy,
 		.maxattr = NAN_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 #endif /* WL_NAN */
 #if defined(APF)
@@ -13700,10 +13543,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_apf_get_capabilities,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = apf_atrribute_policy,
 		.maxattr = APF_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 	{
 		{
@@ -13712,10 +13553,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_apf_set_filter,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = apf_atrribute_policy,
 		.maxattr = APF_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 	{
 		{
@@ -13724,10 +13563,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_apf_read_filter_data,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = apf_atrribute_policy,
 		.maxattr = APF_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 #endif /* APF */
 #ifdef NDO_CONFIG_SUPPORT
@@ -13738,10 +13575,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_configure_nd_offload,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = andr_wifi_attr_policy,
 		.maxattr = ANDR_WIFI_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 #endif /* NDO_CONFIG_SUPPORT */
 #ifdef RSSI_MONITOR_SUPPORT
@@ -13752,10 +13587,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_set_rssi_monitor,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = rssi_monitor_attr_policy,
 		.maxattr = RSSI_MONITOR_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 #endif /* RSSI_MONITOR_SUPPORT */
 #ifdef DHD_WAKE_STATUS
@@ -13766,10 +13599,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_get_wake_reason_stats,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = wake_stat_attr_policy,
 		.maxattr = WAKE_STAT_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 #endif /* DHD_WAKE_STATUS */
 #ifdef DHDTCPACK_SUPPRESS
@@ -13780,13 +13611,11 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_set_tcpack_sup_mode,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = andr_wifi_attr_policy,
 		.maxattr = ANDR_WIFI_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 #endif /* DHDTCPACK_SUPPRESS */
-#if !defined(BCMSUP_4WAY_HANDSHAKE) || (LINUX_VERSION_CODE < KERNEL_VERSION(4, 13, 0))
+#if !defined(BCMSUP_4WAY_HANDSHAKE)
 	{
 		{
 			.vendor_id = OUI_BRCM,
@@ -13794,13 +13623,11 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_set_pmk,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = brcm_drv_attr_policy,
 		.maxattr = BRCM_ATTR_DRIVER_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 
 	},
-#endif /* !BCMSUP_4WAY_HANDSHAKE || LINUX_VERSION_CODE < KERNEL_VERSION(4, 13, 0) */
+#endif
 	{
 		{
 			.vendor_id = OUI_BRCM,
@@ -13808,10 +13635,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_get_driver_feature,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = brcm_drv_attr_policy,
 		.maxattr = BRCM_ATTR_DRIVER_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 
 	},
 #if defined(WL_CFG80211) && defined(DHD_FILE_DUMP_EVENT)
@@ -13832,10 +13657,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_set_hal_started,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = hal_start_attr_policy,
 		.maxattr = SET_HAL_START_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 	{
 		{
@@ -13852,10 +13675,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_set_hal_pid,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = hal_start_attr_policy,
 		.maxattr = SET_HAL_START_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 #endif /* WL_CFG80211 */
 #ifdef WL_LATENCY_MODE
@@ -13866,10 +13687,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_set_latency_mode,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = andr_wifi_attr_policy,
 		.maxattr = ANDR_WIFI_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 #endif /* WL_LATENCY_MODE */
 
@@ -13881,10 +13700,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV,
 		.doit = wl_cfgvendor_set_p2p_rand_mac,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = brcm_drv_attr_policy,
 		.maxattr = BRCM_ATTR_DRIVER_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 #endif /* WL_P2P_RAND */
 #ifdef WL_THERMAL_MITIGATION
@@ -13895,10 +13712,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_thermal_mitigation,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = andr_wifi_attr_policy,
 		.maxattr = ANDR_WIFI_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 #endif /* WL_THERMAL_MITIGATION */
 #ifdef WL_SAR_TX_POWER
@@ -13909,10 +13724,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV,
 		.doit = wl_cfgvendor_tx_power_scenario,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = andr_wifi_attr_policy,
 		.maxattr = ANDR_WIFI_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 #endif /* WL_SAR_TX_POWER */
 #ifdef WL_SOFTAP_ACS
@@ -13923,10 +13736,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgscan_acs,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = acs_attr_policy,
 		.maxattr = BRCM_VENDOR_ATTR_ACS_LAST
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 #endif /* WL_SOFTAP_ACS */
 #ifdef WL_CUSTOM_MAPPING_OF_DSCP
@@ -13937,10 +13748,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV,
 		.doit = wl_cfgvendor_custom_mapping_of_dscp,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = custom_setting_attr_policy,
 		.maxattr = CUSTOM_SETTING_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 	{
 		{
@@ -13949,10 +13758,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV,
 		.doit = wl_cfgvendor_custom_mapping_of_dscp_reset,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = custom_setting_attr_policy,
 		.maxattr = CUSTOM_SETTING_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 #endif /* WL_CUSTOM_MAPPING_OF_DSCP */
 #ifdef WL_CELLULAR_CHAN_AVOID
@@ -13963,10 +13770,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV,
 		.doit = wl_cfgvendor_cellavoid_set_cell_channels,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = cellavoid_attr_policy,
 		.maxattr = CELLAVOID_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 #endif /* WL_CELLULAR_CHAN_AVOID */
 #ifdef TPUT_DEBUG_DUMP
@@ -13977,10 +13782,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgdbg_tput_debug_get_cmd,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = tput_debug_dump_attr_policy,
 		.maxattr = TPUT_DEBUG_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 #endif /* TPUT_DEBUG_DUMP */
 	{
@@ -13990,10 +13793,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_multista_set_primary_connection,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = multista_attr_policy,
 		.maxattr = MULTISTA_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 	{
 		{
@@ -14002,10 +13803,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_multista_set_use_case,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = multista_attr_policy,
 		.maxattr = MULTISTA_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 	{
 		{
@@ -14014,10 +13813,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_configure_indoor_state,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = andr_wifi_attr_policy,
 		.maxattr = ANDR_WIFI_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 #if !defined(WL_TWT) && defined(WL_TWT_HAL_IF)
 	{
@@ -14027,10 +13824,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_twt_setup,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = andr_twt_attr_policy,
 		.maxattr = ANDR_TWT_ATTR_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 	{
 		{
@@ -14039,10 +13834,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_twt_teardown,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = andr_twt_attr_policy,
 		.maxattr = ANDR_TWT_ATTR_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 	{
 		{
@@ -14051,10 +13844,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_twt_info_frame,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = andr_twt_attr_policy,
 		.maxattr = ANDR_TWT_ATTR_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 	{
 		{
@@ -14063,10 +13854,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_twt_cap,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = andr_twt_attr_policy,
 		.maxattr = ANDR_TWT_ATTR_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 	{
 		{
@@ -14075,10 +13864,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_twt_get_stats,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = andr_twt_attr_policy,
 		.maxattr = ANDR_TWT_ATTR_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 	{
 		{
@@ -14087,10 +13874,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_twt_clear_stats,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = andr_twt_attr_policy,
 		.maxattr = ANDR_TWT_ATTR_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 	{
 		{
@@ -14099,10 +13884,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_twt_get_response,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = andr_twt_attr_policy,
 		.maxattr = ANDR_TWT_ATTR_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 #endif /* !WL_TWT && WL_TWT_HAL_IF */
 #ifdef SUPPORT_OTA_UPDATE
@@ -14113,10 +13896,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_get_ota_current_info,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = ota_update_attr_policy,
 		.maxattr = OTA_UPDATE_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 	{
 		{
@@ -14125,10 +13906,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_ota_download,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = ota_update_attr_policy,
 		.maxattr = OTA_UPDATE_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 #endif /* SUPPORT_OTA_UPDATE */
 #ifdef OEM_ANDROID
@@ -14139,10 +13918,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_set_dtim_config,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = andr_wifi_attr_policy,
 		.maxattr = ANDR_WIFI_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 #endif /* OEM_ANDROID */
 #ifdef WL_USABLE_CHAN
@@ -14153,10 +13930,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV,
 		.doit = wl_cfgvendor_get_usable_channels,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = usable_chan_attr_policy,
 		.maxattr = USABLECHAN_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 #endif /* WL_USABLE_CHAN */
 #ifdef WLAN_ACCEL_BOOT
@@ -14176,10 +13951,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_get_radio_combo_matrix,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = wifi_radio_combo_attr_policy,
 		.maxattr = ANDR_WIFI_ATTRIBUTE_RADIO_COMBO_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 	{
 		{
@@ -14188,10 +13961,8 @@ static struct wiphy_vendor_command wl_vendor_cmds [] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = wl_cfgvendor_set_tx_power_policy_handler,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = wifi_tx_power_limits_attr_policy,
 		.maxattr = TX_POWER_ATTRIBUTE_MAX
-#endif /* LINUX_VERSION >= 5.3 */
 	},
 
 };
@@ -14247,7 +14018,6 @@ static const struct  nl80211_vendor_cmd_info wl_vendor_events [] = {
 		{ OUI_BRCM, BRCM_VENDOR_EVENT_CONNECTIVITY_LOG},
 };
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 static void
 wl_cfgvendor_apply_cmd_policy(struct wiphy *wiphy)
 {
@@ -14261,7 +14031,6 @@ wl_cfgvendor_apply_cmd_policy(struct wiphy *wiphy)
 		}
 	}
 }
-#endif /* LINUX VER >= 5.3 */
 
 int wl_cfgvendor_attach(struct wiphy *wiphy, dhd_pub_t *dhd)
 {
@@ -14272,9 +14041,7 @@ int wl_cfgvendor_attach(struct wiphy *wiphy, dhd_pub_t *dhd)
 	wiphy->vendor_commands	= wl_vendor_cmds;
 	wiphy->n_vendor_commands = ARRAY_SIZE(wl_vendor_cmds);
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 	wl_cfgvendor_apply_cmd_policy(wiphy);
-#endif /* LINUX VER >= 5.3 */
 
 	wiphy->vendor_events	= wl_vendor_events;
 	wiphy->n_vendor_events	= ARRAY_SIZE(wl_vendor_events);
@@ -14316,7 +14083,6 @@ int wl_cfgvendor_detach(struct wiphy *wiphy)
 
 	return 0;
 }
-#endif /* (LINUX_VERSION_CODE > KERNEL_VERSION(3, 13, 0)) || defined(WL_VENDOR_EXT_SUPPORT) */
 
 #ifdef WL_CFGVENDOR_SEND_HANG_EVENT
 void

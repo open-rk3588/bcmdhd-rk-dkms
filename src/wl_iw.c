@@ -134,9 +134,7 @@ uint iw_msg_level = WL_ERROR_LEVEL;
 #endif
 /* End FC9. */
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 27))
 #include <linux/rtnetlink.h>
-#endif
 
 extern bool wl_iw_conn_status_str(uint32 event_type, uint32 status,
 	uint32 reason, char* stringBuf, uint buflen);
@@ -163,24 +161,10 @@ extern int dhd_wait_pend8021x(struct net_device *dev);
 
 
 #ifndef WL_ESCAN
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 8, 0))
 #define DAEMONIZE(a)	do { \
 		allow_signal(SIGKILL);	\
 		allow_signal(SIGTERM);	\
 	} while (0)
-#elif ((LINUX_VERSION_CODE < KERNEL_VERSION(3, 8, 0)) && \
-	(LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 0)))
-#define DAEMONIZE(a) daemonize(a); \
-	allow_signal(SIGKILL); \
-	allow_signal(SIGTERM);
-#else /* Linux 2.4 (w/o preemption patch) */
-#define RAISE_RX_SOFTIRQ() \
-	cpu_raise_softirq(smp_processor_id(), NET_RX_SOFTIRQ)
-#define DAEMONIZE(a) daemonize(); \
-	do { if (a) \
-		strscpy(current->comm, a, MIN(sizeof(current->comm), (strlen(a) + 1))); \
-	} while (0);
-#endif /* LINUX_VERSION_CODE  */
 
 #define ISCAN_STATE_IDLE   0
 #define ISCAN_STATE_SCANING 1
@@ -202,9 +186,7 @@ typedef struct iscan_info {
 	iscan_buf_t * list_cur;
 
 	/* Thread to work on iscan */
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 7, 0))
 	struct task_struct *kthread;
-#endif
 	long sysioc_pid;
 	struct semaphore sysioc_sem;
 	struct completion sysioc_exited;
@@ -238,11 +220,7 @@ typedef struct priv_link {
 } priv_link_t;
 
 /* dev to priv_link */
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(2, 6, 24))
-#define WL_DEV_LINK(dev)       (priv_link_t*)(dev->priv)
-#else
 #define WL_DEV_LINK(dev)       (priv_link_t*)netdev_priv(dev)
-#endif
 
 /* dev to wl_iw_t */
 #define IW_DEV_IF(dev)          ((wl_iw_t*)(WL_DEV_LINK(dev))->wliw)
@@ -2504,11 +2482,9 @@ wl_iw_set_encode(
 		case WEP128_KEY_SIZE:
 			key.algo = CRYPTO_ALGO_WEP128;
 			break;
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 14)
 		case TKIP_KEY_SIZE:
 			key.algo = CRYPTO_ALGO_TKIP;
 			break;
-#endif
 		case AES_KEY_SIZE:
 			key.algo = CRYPTO_ALGO_AES_CCM;
 			break;
@@ -4180,33 +4156,21 @@ _iscan_sysioc_thread(void *data)
 	status = WL_SCAN_RESULTS_PARTIAL;
 	while (down_interruptible(&iscan->sysioc_sem) == 0) {
 		if (iscan->timer_on) {
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 15, 0)
 			timer_delete(&iscan->timer);
-#else
-			del_timer(&iscan->timer);
-#endif
 			iscan->timer_on = 0;
 		}
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 27))
 		rtnl_lock();
-#endif
 		status = wl_iw_iscan_get(iscan);
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 27))
 		rtnl_unlock();
-#endif
 
 		switch (status) {
 			case WL_SCAN_RESULTS_PARTIAL:
 				WL_TRACE(("iscanresults incomplete\n"));
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 27))
 				rtnl_lock();
-#endif
 				/* make sure our buffer size is enough before going next round */
 				wl_iw_iscan(iscan, NULL, WL_SCAN_ACTION_CONTINUE);
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 27))
 				rtnl_unlock();
-#endif
 				/* Reschedule the timer */
 				iscan->timer.expires = jiffies + msecs_to_jiffies(iscan->timer_ms);
 				add_timer(&iscan->timer);
@@ -4296,9 +4260,7 @@ wl_iw_attach(struct net_device *dev)
 
 #ifndef WL_ESCAN
 	iscan = &wext_info->iscan;
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 7, 0))
 	iscan->kthread = NULL;
-#endif
 	iscan->sysioc_pid = -1;
 	/* we only care about main interface so save a global here */
 	iscan->dev = dev;
@@ -4310,12 +4272,8 @@ wl_iw_attach(struct net_device *dev)
 
 	sema_init(&iscan->sysioc_sem, 0);
 	init_completion(&iscan->sysioc_exited);
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 7, 0))
 	iscan->kthread = kthread_run(_iscan_sysioc_thread, iscan, "iscan_sysioc");
 	iscan->sysioc_pid = iscan->kthread->pid;
-#else
-	iscan->sysioc_pid = kernel_thread(_iscan_sysioc_thread, iscan, 0);
-#endif
 	if (iscan->sysioc_pid < 0) {
 		ret = -ENOMEM;
 		goto exit;

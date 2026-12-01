@@ -3534,9 +3534,7 @@ dhd_rtt_convert_results_to_host_v1(rtt_result_t *rtt_result, const uint8 *p_data
 	wl_proxd_result_flags_t flags;
 	wl_proxd_session_state_t session_state;
 	wl_proxd_status_t proxd_status;
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 39))
 	struct osl_timespec ts;
-#endif /* LINUX_VER >= 2.6.39 */
 	uint32 ratespec;
 	int32 avg_dist;
 	const wl_proxd_rtt_result_v1_t *p_data_info = NULL;
@@ -3653,10 +3651,8 @@ dhd_rtt_convert_results_to_host_v1(rtt_result_t *rtt_result, const uint8 *p_data
 	}
 	/* time stamp */
 	/* get the time elapsed from boot time */
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 39))
 	osl_get_monotonic_boottime(&ts);
 	rtt_report->ts = (uint64)TIMESPEC64_TO_US(ts);
-#endif /* LINUX_VER >= 2.6.39 */
 
 	if (proxd_status == WL_PROXD_E_REMOTE_FAIL) {
 		/* retry time  after failure */
@@ -3747,9 +3743,7 @@ dhd_rtt_convert_results_to_host_v2(rtt_result_t *rtt_result, const uint8 *p_data
 	wl_proxd_result_flags_t flags;
 	wl_proxd_session_state_t session_state;
 	wl_proxd_status_t proxd_status;
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 39))
 	struct osl_timespec ts;
-#endif /* LINUX_VER >= 2.6.39 */
 	uint32 ratespec;
 	int32 avg_dist;
 	const wl_proxd_rtt_result_v2_t *p_data_info = NULL;
@@ -3919,10 +3913,8 @@ dhd_rtt_convert_results_to_host_v2(rtt_result_t *rtt_result, const uint8 *p_data
 
 	/* time stamp */
 	/* get the time elapsed from boot time */
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 39))
 	osl_get_monotonic_boottime(&ts);
 	rtt_report->ts = (uint64)TIMESPEC64_TO_US(ts);
-#endif /* LINUX_VER >= 2.6.39 */
 
 	if (proxd_status == WL_PROXD_E_REMOTE_FAIL) {
 		/* retry time  after failure */
@@ -4014,9 +4006,7 @@ dhd_rtt_convert_results_to_host_v3(rtt_result_t *rtt_result, const uint8 *p_data
 	wl_proxd_result_flags_t flags;
 	wl_proxd_session_state_t session_state;
 	wl_proxd_status_t proxd_status;
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 39))
 	struct timespec64 ts;
-#endif /* LINUX_VER >= 2.6.39 */
 	uint32 ratespec;
 	int32 avg_dist;
 	const wl_proxd_rtt_result_v3_t *p_data_info = NULL;
@@ -4176,10 +4166,8 @@ dhd_rtt_convert_results_to_host_v3(rtt_result_t *rtt_result, const uint8 *p_data
 	}
 	/* time stamp */
 	/* get the time elapsed from boot time */
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 39))
 	ts = ktime_to_timespec64(ktime_get_boottime());
 	rtt_report->ts = (uint64)TIMESPEC64_TO_US(ts);
-#endif /* LINUX_VER >= 2.6.39 */
 
 	if (proxd_status == WL_PROXD_E_REMOTE_FAIL) {
 		/* retry time  after failure */

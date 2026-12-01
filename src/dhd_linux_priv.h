@@ -493,12 +493,8 @@ int dhd_cpumasks_init(dhd_info_t *dhd);
 
 void dhd_select_cpu_candidacy(dhd_info_t *dhd);
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 10, 0))
 int dhd_cpu_startup_callback(unsigned int cpu);
 int dhd_cpu_teardown_callback(unsigned int cpu);
-#else
-int dhd_cpu_callback(struct notifier_block *nfb, unsigned long action, void *hcpu);
-#endif /* LINUX_VERSION_CODE < 4.10.0 */
 
 int dhd_register_cpuhp_callback(dhd_info_t *dhd);
 int dhd_unregister_cpuhp_callback(dhd_info_t *dhd);
@@ -520,22 +516,15 @@ extern uint sssr_enab;
 extern uint fis_enab;
 #endif /* DHD_SSSR_DUMP */
 
-#if defined(ANDROID_VERSION) && (LINUX_VERSION_CODE  >= KERNEL_VERSION(4, 14, 0))
+#if defined(ANDROID_VERSION)
 #define WAKELOCK_BACKPORT
 #endif
 
 #ifdef CONFIG_HAS_WAKELOCK
-#if ((LINUX_VERSION_CODE  >= KERNEL_VERSION(5, 4, 0)) || defined(WAKELOCK_BACKPORT))
 #define dhd_wake_lock_init(wakeup_source, dev, name) \
 do { \
 	wakeup_source = wakeup_source_register(dev, name); \
 } while (0);
-#else
-#define dhd_wake_lock_init(wakeup_source, dev, name) \
-do { \
-	wakeup_source = wakeup_source_register(name); \
-} while (0);
-#endif /* LINUX_VERSION >= 5.4.0 */
 #define dhd_wake_lock_destroy(wakeup_source) \
 do { \
 	wakeup_source_unregister(wakeup_source); \

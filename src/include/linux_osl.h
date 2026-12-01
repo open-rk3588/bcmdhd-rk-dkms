@@ -372,10 +372,8 @@ extern int osl_error(int bcmerror);
 extern uint64 osl_sysuptime_us(void);
 #define OSL_SYSUPTIME()		((uint32)jiffies_to_msecs(jiffies))
 #define OSL_SYSUPTIME_US()	osl_sysuptime_us()
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(3, 17, 0)
 extern uint64 osl_sysuptime_ns(void);
 #define OSL_SYSUPTIME_NS()     osl_sysuptime_ns()
-#endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(3, 17, 0) */
 extern uint64 osl_localtime_ns(void);
 extern void osl_get_localtime(uint64 *sec, uint64 *usec);
 extern uint64 osl_systztime_us(void);
@@ -614,14 +612,10 @@ extern void dhd_plat_l1_exit_io(void);
 /* dereference an address that may cause a bus exception */
 #define	BUSPROBE(val, addr)	({ (val) = R_REG(NULL, (addr)); 0; })
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 25)
 /* 'ioremap_nocache' was deprecated in kernels >= 5.6, so instead we use 'ioremap' which
  * is no-cache by default since kernels 2.6.25.
  */
 #define IOREMAP_NO_CACHE(address, size) ioremap(address, size)
-#else /* KERNEL_VERSION < 2.6.25 */
-#define IOREMAP_NO_CACHE(address, size) ioremap_nocache(address, size)
-#endif
 
 /* map/unmap physical to virtual I/O */
 #if !defined(CONFIG_MMC_MSM7X00A)
@@ -923,13 +917,8 @@ typedef atomic_t osl_atomic_t;
 #endif /* BCMDRIVER */
 
 /* kvmalloc was added from kernel ver 4.12 */
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(4, 12, 0))
-#define KVZALLOC(size, flags)	kzalloc(size, flags)
-#define KVFREE(osh, addr)	kfree(addr)
-#else
 #define KVZALLOC(size, flags)	kvzalloc(size, flags)
 #define KVFREE(osh, addr)	kvfree(addr)
-#endif /* LINUX_VERSION_CODE < KERNEL_VERSION(4, 12, 0) */
 
 extern void *osl_spin_lock_init(osl_t *osh);
 extern void osl_spin_lock_deinit(osl_t *osh, void *lock);
@@ -966,11 +955,7 @@ void osl_mutex_unlock(void *lock, unsigned long flags);
 #endif /* fallthrough */
 
 typedef struct osl_timespec {
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 6, 0))
 	__kernel_old_time_t	tv_sec;			/* seconds */
-#else
-	__kernel_time_t	tv_sec;			/* seconds */
-#endif
 	__kernel_suseconds_t	tv_usec;	/* microseconds */
 	long		tv_nsec;		/* nanoseconds */
 } osl_timespec_t;
