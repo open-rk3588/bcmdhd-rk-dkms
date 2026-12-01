@@ -5571,7 +5571,8 @@ wl_priortize_scan_over_listen(struct bcm_cfg80211 *cfg,
 	(wdev->netdev ? (strncmp(wdev->netdev->name, "p2p0", strlen("p2p0")) == 0) : false)
 
 s32
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 2, 0)
+/* Upstream 7.3 made the cookie an input; ACK reverted it (6046dc37e5c3). */
+#if (LINUX_VERSION_CODE >= KERNEL_VERSION(7, 3, 0)) && !defined(CONFIG_ANDROID_KABI_RESERVE)
 wl_cfgscan_remain_on_channel(struct wiphy *wiphy, bcm_struct_cfgdev *cfgdev,
 	struct ieee80211_channel *channel, unsigned int duration, u64 cookie, const u8 *rx_addr)
 {
@@ -5718,12 +5719,20 @@ exit:
 #else
 #if defined(WL_CFG80211_P2P_DEV_IF)
 wl_cfgscan_remain_on_channel(struct wiphy *wiphy, bcm_struct_cfgdev *cfgdev,
-	struct ieee80211_channel *channel, unsigned int duration, u64 *cookie)
+	struct ieee80211_channel *channel, unsigned int duration, u64 *cookie
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 2, 0)
+	, const u8 *rx_addr
+#endif
+	)
 #else
 wl_cfgscan_remain_on_channel(struct wiphy *wiphy, bcm_struct_cfgdev *cfgdev,
 	struct ieee80211_channel *channel,
 	enum nl80211_channel_type channel_type,
-	unsigned int duration, u64 *cookie)
+	unsigned int duration, u64 *cookie
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 2, 0)
+	, const u8 *rx_addr
+#endif
+	)
 #endif /* WL_CFG80211_P2P_DEV_IF */
 {
 	s32 target_channel;

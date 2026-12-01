@@ -10932,7 +10932,8 @@ exit:
 }
 
 #define MAX_NUM_OF_ASSOCIATED_DEV       64
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 2, 0)
+/* Upstream 7.3 made the cookie an input; ACK reverted it (6046dc37e5c3). */
+#if (LINUX_VERSION_CODE >= KERNEL_VERSION(7, 3, 0)) && !defined(CONFIG_ANDROID_KABI_RESERVE)
 static s32 wl_cfg80211_mgmt_tx(struct wiphy *wiphy, bcm_struct_cfgdev *cfgdev,
 	struct cfg80211_mgmt_tx_params *params, u64 cookie)
 {
