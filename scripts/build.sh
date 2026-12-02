@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-2.0
 #
-# Build bcmdhd_{pcie,sdio,usb}.ko and dhd_static_buf_{pcie,sdio,usb}.ko against
-# a given kernel tree.  Also used by DKMS (see dkms.conf).
+# Build bcmdhd_{pcie,sdio,usb}.ko against a given kernel tree and copy them to
+# out/.  The static prealloc provider (dhd_static_buf.o) is linked into each
+# driver module, so the result has no inter-module dependency; also used by
+# DKMS (see dkms.conf).
 #
 # Usage: scripts/build.sh [options] <kernel-source-dir>
 #
@@ -11,13 +13,15 @@
 #   -a ARCH             target arch (default: detected from kernel .config)
 #   -c CROSS_COMPILE    toolchain prefix (default: auto-detected)
 #   -o KBUILD_OUTPUT    kernel build output directory for O= builds
+#   -O, --out DIR       copy the built modules here (default: out/)
 #   -j JOBS             parallel jobs (default: nproc)
 #       --no-prepare    fail instead of building the kernel when Module.symvers
 #                       is missing
 #       --clean         only remove build products, then exit
 #   -h, --help          show this help
 #
-# Environment: ARCH, CROSS_COMPILE, KBUILD_OUTPUT, JOBS, BCMDHD_MAKE_ARGS.
+# Environment: ARCH, CROSS_COMPILE, KBUILD_OUTPUT, DIST_DIR, JOBS,
+# BCMDHD_MAKE_ARGS.
 #
 # The kernel must be configured (.config).  If it has not been built yet, the
 # script builds its modules first so that Module.symvers exists; otherwise the
@@ -35,7 +39,8 @@ note() {
 }
 
 usage() {
-	sed -n '4,24p' "$0" | sed 's/^# \{0,1\}//'
+	# The leading comment block: description, usage, options, environment.
+	awk 'NR > 3 && /^#/ { sub(/^# ?/, ""); print; next } NR > 3 { exit }' "$0"
 }
 
 KERNEL_DIR=
@@ -43,6 +48,7 @@ BUS_ARG=${BUS:-all}
 ARCH_ARG=${ARCH:-}
 CROSS_ARG=${CROSS_COMPILE:-}
 OUT_DIR=${KBUILD_OUTPUT:-${O:-}}
+DIST_DIR=${DIST_DIR:-}
 JOBS=${JOBS:-$(nproc)}
 AUTO_PREPARE=1
 CLEAN_ONLY=0
@@ -83,6 +89,15 @@ while [ $# -gt 0 ]; do
 		;;
 	-o*)
 		OUT_DIR=${1#-o}
+		shift
+		;;
+	-O | --out)
+		[ $# -ge 2 ] || die "$1 needs an argument"
+		DIST_DIR=$2
+		shift 2
+		;;
+	--out=*)
+		DIST_DIR=${1#--out=}
 		shift
 		;;
 	-j)
@@ -135,6 +150,12 @@ DRIVER_DIR=$(cd "$(dirname "$0")/.." && pwd)
 SRC_DIR=$DRIVER_DIR/src
 [ -f "$SRC_DIR/Makefile" ] || die "driver sources not found in $SRC_DIR"
 
+DIST_DIR=${DIST_DIR:-$DRIVER_DIR/out}
+DIST_DIR=$(realpath -m "$DIST_DIR") || die "cannot resolve $DIST_DIR"
+case "$DIST_DIR" in
+"" | /) die "refusing to use '$DIST_DIR' as the output directory" ;;
+esac
+
 if [ "$CLEAN_ONLY" -eq 1 ]; then
 	if [ -d "$KERNEL_DIR" ]; then
 		clean_args=(-C "$(realpath "$KERNEL_DIR")")
@@ -142,6 +163,10 @@ if [ "$CLEAN_ONLY" -eq 1 ]; then
 		make "${clean_args[@]}" M="$SRC_DIR" clean >/dev/null 2>&1 || true
 	fi
 	rm -f "$SRC_DIR"/bcmdhd_*.ko "$SRC_DIR"/dhd_static_buf_*.ko
+	if [ -d "$DIST_DIR" ]; then
+		rm -f "$DIST_DIR"/*.ko
+		rmdir "$DIST_DIR" 2>/dev/null || true
+	fi
 	exit 0
 fi
 
@@ -281,13 +306,17 @@ fi
 
 note "kernel:  $KERNEL_DIR${OUT_DIR:+ (O=$OBJ_DIR)}"
 note "arch:    ${MAKE_ARCH:-native}${CROSS_COMPILE_ARG:+ ($CROSS_COMPILE_ARG)}"
-note "output:  $DRIVER_DIR"
+note "output:  $SRC_DIR (modules copied to $DIST_DIR)"
 note "buses:   ${BUS_LIST[*]}"
 
 # Drop objects built for another variant; kbuild tracks flag changes, but a
 # stale .ko from a previous run must not be mistaken for this build's output.
 make "${MAKE_ARGS[@]}" M="$SRC_DIR" clean >/dev/null 2>&1 || true
 rm -f "$SRC_DIR"/bcmdhd_*.ko "$SRC_DIR"/dhd_static_buf_*.ko
+mkdir -p "$DIST_DIR" || die "cannot create $DIST_DIR"
+# out/ mirrors this run only: a .ko from another kernel or arch must not sit
+# next to the fresh ones.
+rm -f "$DIST_DIR"/*.ko
 
 for bus in "${BUS_LIST[@]}"; do
 	cfg=$(printf '%s' "$bus" | tr '[:lower:]' '[:upper:]')
@@ -296,18 +325,17 @@ for bus in "${BUS_LIST[@]}"; do
 	make "${MAKE_ARGS[@]}" M="$SRC_DIR" \
 		CONFIG_AP6XXX=m CONFIG_BCMDHD_"$cfg"=y ${BCMDHD_MAKE_ARGS:-} \
 		-j"$JOBS" modules || die "module build failed ($bus)"
-	for mod in "bcmdhd_${bus}" "dhd_static_buf_${bus}"; do
-		[ -f "$SRC_DIR/$mod.ko" ] || die "$mod.ko was not produced ($bus)"
-	done
+	[ -f "$SRC_DIR/bcmdhd_${bus}.ko" ] || die "bcmdhd_${bus}.ko was not produced"
+	cp -f "$SRC_DIR/bcmdhd_${bus}.ko" "$DIST_DIR/" ||
+		die "cannot copy bcmdhd_${bus}.ko to $DIST_DIR"
 done
 
 note "built:"
 for bus in "${BUS_LIST[@]}"; do
-	for mod in "bcmdhd_${bus}" "dhd_static_buf_${bus}"; do
-		vermagic=
-		if command -v modinfo >/dev/null 2>&1; then
-			vermagic=$(modinfo -F vermagic "$SRC_DIR/$mod.ko" 2>/dev/null)
-		fi
-		printf '  %s/%s.ko%s\n' "$SRC_DIR" "$mod" "${vermagic:+ ($vermagic)}"
-	done
+	mod="bcmdhd_${bus}"
+	vermagic=
+	if command -v modinfo >/dev/null 2>&1; then
+		vermagic=$(modinfo -F vermagic "$DIST_DIR/$mod.ko" 2>/dev/null)
+	fi
+	printf '  %s/%s.ko%s\n' "$DIST_DIR" "$mod" "${vermagic:+ ($vermagic)}"
 done

@@ -46,7 +46,9 @@ CONFIG_BCMDHD_OOB := y
 #CONFIG_BCMDHD_NO_POWER_OFF := y
 CONFIG_BCMDHD_PROPTXSTATUS := y
 CONFIG_DHD_USE_STATIC_BUF := y
-#CONFIG_BCMDHD_STATIC_BUF_IN_DHD := y
+# The prealloc provider must be linked into the driver: init scripts insmod
+# bcmdhd_$(VARIANT).ko directly, which does not resolve module dependencies.
+CONFIG_BCMDHD_STATIC_BUF_IN_DHD := y
 #CONFIG_BCMDHD_ANDROID_VERSION := 14
 CONFIG_BCMDHD_AUTO_SELECT := y
 CONFIG_BCMDHD_DEBUG := y

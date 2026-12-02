@@ -2,7 +2,7 @@
 #
 # Convenience wrapper around src/Makefile (the kbuild file DKMS uses).
 #
-#   make                     build all bus variants against the running kernel
+#   make                     build all bus variants, .ko copied to out/
 #   make BUS=pcie            build the PCIe variant only (sdio, usb, all)
 #   make KDIR=/path/to/build build against another kernel's build directory
 #   make install             register and build/install with DKMS

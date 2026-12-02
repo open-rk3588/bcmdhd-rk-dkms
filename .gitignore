@@ -29,6 +29,7 @@
 modules.builtin
 Module.symvers
 .tmp_versions/
+out/
 *.d
 .*.d
 .cache.mk
